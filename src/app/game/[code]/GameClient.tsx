@@ -18,6 +18,7 @@ import {
   LuRotateCcw,
   LuShare2,
   LuTriangleAlert,
+  LuUser,
 } from "react-icons/lu";
 import Placement from "@/components/battleship/Placement";
 import Play from "@/components/battleship/Play";
@@ -73,8 +74,10 @@ function ShareCode({ code }: { code: string }) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <Panel className="animate-rise flex flex-col items-center px-5 pt-7 pb-5 text-center">
+    // Centrado en la pantalla: es lo único que hay mientras esperas.
+    <div className="flex flex-1 flex-col justify-center gap-6 pb-12">
+      <Duel />
+      <Panel className="animate-rise flex flex-col items-center px-5 pt-7 pb-5 text-center [animation-delay:60ms]">
         <span className="flex items-center gap-2 text-sm font-medium text-foam/70">
           <span className="relative flex size-2.5" aria-hidden>
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-amber-300/70" />
@@ -108,6 +111,37 @@ function ShareCode({ code }: { code: string }) {
       <p className="animate-rise px-6 text-center text-sm text-foam/60 [animation-delay:80ms]">
         En cuanto abra el enlace o meta el código, la partida empieza para los dos.
       </p>
+    </div>
+  );
+}
+
+/**
+ * Tú contra un hueco que late: se entiende de un vistazo que falta alguien.
+ * Los puntos del medio son los mismos de «está pensando».
+ */
+function Duel() {
+  return (
+    <div className="animate-rise flex items-center justify-center gap-4" aria-hidden>
+      <div className="flex flex-col items-center gap-2">
+        <span className="grid size-16 place-items-center rounded-full bg-linear-to-b from-emerald-300 to-emerald-500 text-emerald-950 shadow-[0_12px_32px_-12px_rgba(16,185,129,0.8)]">
+          <LuUser className="size-7" />
+        </span>
+        <span className="text-xs font-semibold text-foam/70">Tú</span>
+      </div>
+      <span className="animate-think mb-6 flex gap-1.5">
+        <span className="size-1.5 rounded-full bg-foam/70" />
+        <span className="size-1.5 rounded-full bg-foam/70" />
+        <span className="size-1.5 rounded-full bg-foam/70" />
+      </span>
+      <div className="flex flex-col items-center gap-2">
+        <span className="relative grid size-16 place-items-center">
+          <span className="absolute inset-0 animate-ping rounded-full bg-amber-300/15 [animation-duration:2s]" />
+          <span className="relative grid size-16 place-items-center rounded-full border-2 border-dashed border-amber-300/60 font-mono text-2xl font-semibold text-amber-200/80">
+            ?
+          </span>
+        </span>
+        <span className="text-xs font-semibold text-foam/70">Rival</span>
+      </div>
     </div>
   );
 }

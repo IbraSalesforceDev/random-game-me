@@ -242,7 +242,8 @@ button {
   .animate-alert-hit,
   .animate-alert-miss,
   .animate-last-move,
-  .animate-think > * {
+  .animate-think > *,
+  .animate-ping {
     animation: none;
   }
 }
