@@ -31,6 +31,7 @@ export async function POST(request: Request) {
     if (!error) return NextResponse.json({ code, token });
     // 23505 = clave duplicada: el código ya existía, probamos con otro.
     if (error.code !== "23505") {
+      console.error("crear partida:", error);
       return NextResponse.json({ error: "No se pudo crear la partida" }, { status: 500 });
     }
   }
