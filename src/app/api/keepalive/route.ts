@@ -24,7 +24,7 @@ export async function GET() {
     if (error) {
       console.error("keepalive:", error);
       return NextResponse.json(
-        { ok: false, code: error.code ?? null, reason: error.message },
+        { ok: false, code: error.code ?? null, reason: error.message, ...(await probe()) },
         { status: 503 },
       );
     }
@@ -35,5 +35,28 @@ export async function GET() {
       { ok: false, reason: e instanceof Error ? e.message : "error desconocido" },
       { status: 503 },
     );
+  }
+}
+
+/**
+ * Si ni siquiera hay conexión, `supabase-js` sólo dice «fetch failed». Aquí se
+ * repite la llamada a mano para sacar la causa de red (ENOTFOUND: el host no
+ * existe o el proyecto está parado; ECONNREFUSED; tiempo agotado) y el host al
+ * que se llama, que ya es público: va en el JavaScript del navegador.
+ */
+async function probe(): Promise<{ host?: string; network?: string }> {
+  const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url) return {};
+  let host: string | undefined;
+  try {
+    host = new URL(url).host;
+    const res = await fetch(`${url}/rest/v1/`, { signal: AbortSignal.timeout(8000) });
+    return { host, network: `HTTP ${res.status}` };
+  } catch (e) {
+    const cause = (e as { cause?: { code?: string; message?: string } }).cause;
+    return {
+      host,
+      network: cause?.code ?? cause?.message ?? (e instanceof Error ? e.message : "desconocido"),
+    };
   }
 }
