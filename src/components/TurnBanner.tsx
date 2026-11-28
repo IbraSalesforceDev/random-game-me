@@ -9,16 +9,18 @@ export default function TurnBanner({ yourTurn, children }: { yourTurn: boolean; 
     <div
       data-turn={yourTurn ? "you" : "rival"}
       className={[
-        "relative flex min-h-12 items-center justify-center gap-2 rounded-2xl px-10 py-3 text-center font-semibold transition-colors duration-300",
+        "flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-center font-semibold transition-colors duration-300",
+        // Tintado, no relleno: el verde sólido queda para el botón de acción,
+        // que si no compiten dos bloques iguales en la misma pantalla.
         yourTurn
-          ? "bg-linear-to-r from-emerald-300 to-teal-300 text-emerald-950 shadow-[0_12px_30px_-14px_rgba(45,212,191,0.8),inset_0_1px_0_rgba(255,255,255,0.5)]"
+          ? "bg-emerald-400/15 text-emerald-100 ring-1 ring-inset ring-emerald-300/45 shadow-[0_0_28px_-10px_rgba(52,211,153,0.6)]"
           : "bg-white/[0.04] text-foam/70 ring-1 ring-inset ring-white/[0.08]",
       ].join(" ")}
     >
       {yourTurn && (
-        <span className="absolute left-4 flex size-2.5" aria-hidden>
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-950/50" />
-          <span className="relative inline-flex size-2.5 rounded-full bg-emerald-950/70" />
+        <span className="relative flex size-2.5 shrink-0" aria-hidden>
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-300/60" />
+          <span className="relative inline-flex size-2.5 rounded-full bg-emerald-300" />
         </span>
       )}
       {children}

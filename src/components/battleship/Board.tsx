@@ -92,7 +92,7 @@ export default function Board({
   return (
     <div
       className={[
-        "grid gap-[2px] rounded-lg bg-sea-900/60 p-1 ring-1 ring-sea-700/60 select-none",
+        "grid gap-[2px] rounded-xl bg-white/[0.03] p-1 ring-1 ring-inset ring-white/[0.08] select-none",
         compact ? "text-xs" : "text-base",
       ].join(" ")}
       style={{ gridTemplateColumns: `1.1rem repeat(${BOARD_SIZE}, minmax(0, 1fr))` }}

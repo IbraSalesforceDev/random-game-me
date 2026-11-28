@@ -149,7 +149,7 @@ export default function Home() {
         <InstallHint />
       </div>
 
-      <p className="mt-auto pt-8 text-center text-xs text-foam/35">
+      <p className="mt-auto pt-8 text-center text-xs text-foam/55">
         Sin registro. Crea una sala y pásale el código a quien quieras.
       </p>
     </main>

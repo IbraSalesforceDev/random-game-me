@@ -91,7 +91,7 @@ export default function Placement({ onConfirm }: Props) {
               "rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition-colors",
               kind.id === selectedId
                 ? "bg-emerald-400 text-sea-950 ring-emerald-300"
-                : "bg-sea-800/70 text-foam/80 ring-sea-700",
+                : "bg-white/[0.05] text-foam/80 ring-white/10",
             ].join(" ")}
           >
             {kind.name} <span className="opacity-60">{kind.size}</span>

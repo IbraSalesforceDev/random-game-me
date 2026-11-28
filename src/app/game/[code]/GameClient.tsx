@@ -105,7 +105,7 @@ function ShareCode({ code }: { code: string }) {
           </Button>
         </div>
       </Panel>
-      <p className="animate-rise px-6 text-center text-sm text-foam/45 [animation-delay:80ms]">
+      <p className="animate-rise px-6 text-center text-sm text-foam/60 [animation-delay:80ms]">
         En cuanto abra el enlace o meta el código, la partida empieza para los dos.
       </p>
     </div>
@@ -438,7 +438,7 @@ export default function GameClient({ code }: { code: string }) {
 
           <Link
             href="/"
-            className="mt-3 text-center text-sm text-foam/40 underline decoration-foam/20 underline-offset-4 transition hover:text-foam/70"
+            className="mt-1 py-3 text-center text-sm text-foam/60 underline decoration-foam/20 underline-offset-4 transition hover:text-foam/70"
           >
             {view.botLevel ? "Volver al inicio" : `Salir de la sala ${view.code}`}
           </Link>

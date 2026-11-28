@@ -10,7 +10,7 @@ type Variant = "primary" | "secondary" | "danger" | "ghost";
 type Size = "lg" | "md" | "sm";
 
 const BASE =
-  "relative inline-flex select-none items-center justify-center gap-2 rounded-2xl font-semibold transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40";
+  "relative inline-flex select-none items-center justify-center gap-2 rounded-2xl font-semibold transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55";
 
 const VARIANT: Record<Variant, string> = {
   primary:
@@ -81,7 +81,7 @@ export function Spinner({ className = "" }: { className?: string }) {
 /** Rótulo de sección: texto pequeño en mayúsculas. */
 export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <p className={`text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-foam/45 ${className}`}>
+    <p className={`text-xs font-semibold uppercase tracking-[0.14em] text-foam/60 ${className}`}>
       {children}
     </p>
   );

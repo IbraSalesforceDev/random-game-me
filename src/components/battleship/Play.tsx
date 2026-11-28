@@ -66,10 +66,10 @@ function FleetStatus({ sunkIds, title }: { sunkIds: string[]; title: string }) {
           <span
             key={kind.id}
             className={[
-              "rounded px-1.5 py-0.5 ring-1",
+              "rounded-full px-2 py-0.5 ring-1 ring-inset",
               sunk
                 ? "bg-sunk/60 text-foam/50 line-through ring-sunk"
-                : "bg-sea-800/60 text-foam/80 ring-sea-700",
+                : "bg-white/[0.05] text-foam/80 ring-white/10",
             ].join(" ")}
           >
             {kind.name}
@@ -190,7 +190,11 @@ export default function Play({ view, game, onFire, thinking }: Props) {
           // Rojo sólo con casilla elegida: sin objetivo es un botón apagado.
           className={buttonClass(target ? "danger" : "secondary", "lg")}
         >
-          {target ? `¡Fuego a ${coordLabel(target.x, target.y)}!` : "Elige una casilla"}
+          {target
+            ? `¡Fuego a ${coordLabel(target.x, target.y)}!`
+            : view.yourTurn
+              ? "Toca una casilla del tablero rival"
+              : "Espera tu turno"}
         </button>
         {lastShot && (
           <p className="text-center text-xs text-foam/60">

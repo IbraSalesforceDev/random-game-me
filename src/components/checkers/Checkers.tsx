@@ -35,13 +35,13 @@ function buzz(pattern: number | number[]) {
  */
 const PIECE: Record<Side, { fill: string; ring: string; dot: string }> = {
   host: {
-    fill: "bg-slate-100 text-sea-950",
-    ring: "ring-1 ring-slate-400/50",
+    fill: "bg-linear-to-b from-white to-slate-300 text-sea-950",
+    ring: "ring-1 ring-white/60",
     dot: "bg-slate-100",
   },
   guest: {
-    fill: "bg-slate-950 text-slate-100",
-    ring: "ring-1 ring-slate-400/70",
+    fill: "bg-linear-to-b from-slate-700 to-slate-950 text-slate-100",
+    ring: "ring-2 ring-slate-300/80",
     dot: "bg-slate-950 ring-1 ring-slate-400/70",
   },
 };
@@ -120,7 +120,7 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
         )}
       </TurnBanner>
 
-      <div className="grid grid-cols-8 gap-0 overflow-hidden rounded-xl ring-1 ring-sea-500/40">
+      <div className="grid grid-cols-8 gap-0 overflow-hidden rounded-2xl ring-1 ring-white/15 shadow-[0_24px_48px_-24px_rgba(0,0,0,0.8)]">
         {cells.map((i) => {
           const piece = game.board[i];
           const dark = isPlayable(i);
@@ -146,7 +146,7 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
                     ? "bg-sea-500/35"
                     : dark
                       ? "bg-sea-900"
-                      : "bg-sea-700/50",
+                      : "bg-slate-300/20",
               ].join(" ")}
             >
               {piece && (

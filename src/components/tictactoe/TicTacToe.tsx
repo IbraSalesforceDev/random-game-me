@@ -41,7 +41,9 @@ export default function TicTacToe({ view, game, onMark, thinking }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <TurnBanner yourTurn={view.yourTurn}>
-        <span className="text-xl leading-none">{MARK[view.yourTurn ? you : rival]}</span>
+        <span className={`text-xl leading-none ${MARK_COLOR[view.yourTurn ? you : rival]}`}>
+          {MARK[view.yourTurn ? you : rival]}
+        </span>
         {view.yourTurn ? (
           "Tu turno"
         ) : (
