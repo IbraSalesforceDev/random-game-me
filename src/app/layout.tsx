@@ -1,5 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
+import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
 import PwaRegister from "@/components/PwaRegister";
 import "./globals.css";
 
@@ -16,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#04121f",
+  themeColor: "#050913",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -24,8 +26,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
-      <body className="min-h-dvh antialiased">
+    <html lang="es" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+      <body className="min-h-dvh">
         {children}
         <PwaRegister />
         {/* Analítica de Vercel. La versión `/next` agrupa sola las rutas

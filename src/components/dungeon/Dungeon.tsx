@@ -21,6 +21,7 @@ import {
   GiWoodenDoor,
 } from "react-icons/gi";
 import Thinking from "@/components/Thinking";
+import TurnBanner from "@/components/TurnBanner";
 import type { DungeonView } from "@/lib/games/dungeon/module";
 import {
   AJAR,
@@ -41,6 +42,7 @@ import {
 import type { LastTurn } from "@/lib/games/dungeon/state";
 import type { Side } from "@/lib/games/types";
 import type { PlayerView } from "@/lib/server/games";
+import { buttonClass } from "@/components/ui";
 
 type Props = {
   view: PlayerView;
@@ -142,7 +144,7 @@ function Stats({ title, hero }: { title: string; hero: Omit<Hero, "pos"> }) {
   const siguiente = LEVELS[nivel];
   const base = LEVELS[nivel - 1].xp;
   return (
-    <div className="flex flex-1 flex-col gap-0.5 rounded-xl bg-sea-800/70 px-2.5 py-2 ring-1 ring-sea-700">
+    <div className="flex flex-1 flex-col gap-0.5 rounded-2xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08] px-2.5 py-2">
       <span className="flex items-center justify-between text-[0.7rem] font-semibold uppercase tracking-wide text-foam/50">
         <span>
           {title} <span className="text-amber-300 normal-case">· nv {nivel}</span>
@@ -176,7 +178,7 @@ function Stats({ title, hero }: { title: string; hero: Omit<Hero, "pos"> }) {
         </span>
       </span>
       {/* Experiencia hacia el siguiente nivel; llena del todo en el último. */}
-      <span className="mt-0.5 h-1 overflow-hidden rounded-full bg-sea-950">
+      <span className="mt-0.5 h-1 overflow-hidden rounded-full bg-black/40">
         <span
           className="block h-full rounded-full bg-amber-300 transition-all duration-500"
           style={{
@@ -290,12 +292,7 @@ export default function Dungeon({ view, game, onAct, onWait, thinking }: Props) 
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        className={[
-          "flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-center font-bold transition-colors",
-          view.yourTurn ? "bg-emerald-400 text-sea-950" : "bg-sea-800 text-foam/70",
-        ].join(" ")}
-      >
+      <TurnBanner yourTurn={view.yourTurn}>
         {view.yourTurn ? (
           `Tu turno · te quedan ${game.turnsLeft}`
         ) : (
@@ -304,7 +301,7 @@ export default function Dungeon({ view, game, onAct, onWait, thinking }: Props) 
             <Thinking active={thinking} />
           </>
         )}
-      </div>
+      </TurnBanner>
 
       <div className="flex gap-2">
         <Stats title="Tú" hero={game.you} />
@@ -312,9 +309,9 @@ export default function Dungeon({ view, game, onAct, onWait, thinking }: Props) 
       </div>
 
       {coop && (
-        <div className="flex items-center gap-3 rounded-xl bg-sea-800/70 px-3 py-2 ring-1 ring-sea-700">
+        <div className="flex items-center gap-3 rounded-2xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08] px-3 py-2">
           <GiTwoCoins className="shrink-0 text-xl text-yellow-400" />
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-sea-950">
+          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/40">
             <div
               className="h-full rounded-full bg-yellow-400 transition-all duration-500"
               style={{ width: `${Math.min(100, (oroEquipo * 100) / game.goal)}%` }}
@@ -343,7 +340,7 @@ export default function Dungeon({ view, game, onAct, onWait, thinking }: Props) 
       <div
         ref={viewRef}
         data-camara
-        className="-mx-2.5 overflow-auto overscroll-contain rounded-lg border-[3px] border-stone-400 bg-stone-950 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-2.5 overflow-auto overscroll-contain rounded-2xl border border-white/15 bg-ink shadow-[0_24px_48px_-24px_rgba(0,0,0,0.9)] select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{ height: cell * VIEW_H + 6 }}
       >
        {/* Recortado: el resplandor de la antorcha se sale del tablero y, si no,
@@ -378,7 +375,7 @@ export default function Dungeon({ view, game, onAct, onWait, thinking }: Props) 
                 className={[
                   "relative grid aspect-square place-items-center transition-colors duration-300",
                   // Una sola clase de fondo, que en Tailwind dos se pisan.
-                  !cell.known ? "bg-stone-950" : cell.lit ? "bg-slate-600" : "bg-slate-800",
+                  !cell.known ? "bg-ink" : cell.lit ? "bg-slate-600" : "bg-slate-800",
                   // Juntas de baldosa, sólo en lo que se conoce.
                   cell.known ? "shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.45)]" : "",
                 ].join(" ")}
@@ -485,7 +482,7 @@ export default function Dungeon({ view, game, onAct, onWait, thinking }: Props) 
           <button
             type="button"
             onClick={() => send(onWait)}
-            className="shrink-0 rounded-lg bg-sea-800 px-3 py-2 text-sm font-semibold ring-1 ring-sea-700 active:brightness-110"
+            className={buttonClass("secondary", "sm", "shrink-0")}
           >
             Esperar
           </button>
@@ -499,7 +496,7 @@ export default function Dungeon({ view, game, onAct, onWait, thinking }: Props) 
           return (
             <span
               key={kind}
-              className="flex items-center justify-center gap-1 rounded-lg bg-sea-900/60 px-1 py-1.5 tabular-nums"
+              className="flex items-center justify-center gap-1 rounded-xl bg-white/[0.04] px-1 py-1.5 tabular-nums ring-1 ring-inset ring-white/[0.06]"
             >
               <Icon className={`size-5 ${color}`} />
               <GiHearts className="text-hit/80" />

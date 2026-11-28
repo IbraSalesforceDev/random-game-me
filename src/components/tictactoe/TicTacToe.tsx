@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Thinking from "@/components/Thinking";
+import TurnBanner from "@/components/TurnBanner";
 import type { TicTacToeView } from "@/lib/games/tictactoe/module";
 import { cellLabel, CELLS } from "@/lib/games/tictactoe/rules";
 import type { Side } from "@/lib/games/types";
@@ -39,13 +40,10 @@ export default function TicTacToe({ view, game, onMark, thinking }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div
-        className={[
-          "flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-bold transition-colors",
-          view.yourTurn ? "bg-emerald-400 text-sea-950" : "bg-sea-800 text-foam/70",
-        ].join(" ")}
-      >
-        <span className="text-xl leading-none">{MARK[view.yourTurn ? you : rival]}</span>
+      <TurnBanner yourTurn={view.yourTurn}>
+        <span className={`text-xl leading-none ${MARK_COLOR[view.yourTurn ? you : rival]}`}>
+          {MARK[view.yourTurn ? you : rival]}
+        </span>
         {view.yourTurn ? (
           "Tu turno"
         ) : (
@@ -54,9 +52,9 @@ export default function TicTacToe({ view, game, onMark, thinking }: Props) {
             <Thinking active={thinking} />
           </>
         )}
-      </div>
+      </TurnBanner>
 
-      <div className="grid grid-cols-3 gap-2 rounded-2xl bg-sea-700/60 p-2 ring-1 ring-sea-500/40">
+      <div className="grid grid-cols-3 gap-2 rounded-3xl bg-sea-800/70 p-2 ring-1 ring-inset ring-white/10 shadow-[0_24px_48px_-24px_rgba(0,0,0,0.8)]">
         {Array.from({ length: CELLS }, (_, i) => {
           const owner = game.cells[i];
           return (

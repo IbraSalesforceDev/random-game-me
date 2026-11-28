@@ -64,7 +64,7 @@ export default function InstallHint() {
   return (
     <div
       data-install-hint
-      className="flex items-center gap-3 rounded-2xl bg-sea-800/80 px-4 py-3 text-sm ring-1 ring-sea-700"
+      className="flex items-center gap-3 rounded-3xl bg-white/[0.035] px-4 py-3 text-sm ring-1 ring-inset ring-white/[0.08]"
     >
       <img src="/icons/icon-192.png" alt="" className="size-10 shrink-0 rounded-xl" />
       <div className="flex-1">
@@ -86,7 +86,7 @@ export default function InstallHint() {
             setPrompt(null);
             setHidden(true);
           }}
-          className="shrink-0 rounded-xl bg-emerald-400 px-3 py-2 font-bold text-sea-950 active:brightness-110"
+          className="shrink-0 rounded-xl bg-linear-to-b from-emerald-300 to-emerald-500 px-3 py-2 font-semibold text-emerald-950 active:scale-[0.98]"
         >
           Instalar
         </button>
