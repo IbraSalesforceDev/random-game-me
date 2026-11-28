@@ -5,7 +5,14 @@ import Board, { type CellMark } from "@/components/battleship/Board";
 import Thinking from "@/components/Thinking";
 import { buttonClass } from "@/components/ui";
 import TurnBanner from "@/components/TurnBanner";
-import { cellKey, coordLabel, FLEET, type Ship, shipCells, shipKind } from "@/lib/games/battleship/rules";
+import {
+  cellKey,
+  coordLabel,
+  FLEET,
+  type Ship,
+  shipCells,
+  shipKind,
+} from "@/lib/games/battleship/rules";
 import type { BattleshipView } from "@/lib/games/battleship/module";
 import type { PlayerView } from "@/lib/server/games";
 
@@ -20,7 +27,10 @@ type Props = {
 
 /** Vibra si el móvil lo permite. En iPhone no existe y no pasa nada. */
 function buzz(pattern: number | number[]) {
-  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.vibrate === "function"
+  ) {
     navigator.vibrate(pattern);
   }
 }
@@ -50,7 +60,9 @@ function ownMarks(game: BattleshipView): Record<string, CellMark> {
   for (const shot of game.shotsAgainstYou) {
     marks[cellKey(shot.x, shot.y)] = shot.hit ? "hit" : "miss";
   }
-  for (const ship of game.yourShips.filter((s) => game.yourSunk.includes(s.id))) {
+  for (const ship of game.yourShips.filter((s) =>
+    game.yourSunk.includes(s.id),
+  )) {
     for (const c of shipCells(ship)) marks[cellKey(c.x, c.y)] = "sunk";
   }
   return marks;
@@ -107,10 +119,22 @@ export default function Play({ view, game, onFire, thinking }: Props) {
     ? shipAt(game.yourShips, lastAgainstYou.x, lastAgainstYou.y)
     : undefined;
   // Si el barco alcanzado ya está hundido, fue este disparo el que lo remató.
-  const sankYourShip = shipStruck ? game.yourSunk.includes(shipStruck.id) : false;
+  const sankYourShip = shipStruck
+    ? game.yourSunk.includes(shipStruck.id)
+    : false;
 
   const receivedCount = game.shotsAgainstYou.length;
   const isFirstRender = useRef(true);
+
+  // Los dos tableros no caben a la vez sin hacer scroll: van en pestañas.
+  // La tuya se marca con un punto si te han disparado desde la última vez que
+  // la miraste; no se cambia sola, que te quitaría el tablero mientras apuntas.
+  const [tab, setTab] = useState<"rival" | "mine">("rival");
+  const [seenCount, setSeenCount] = useState(receivedCount);
+  useEffect(() => {
+    if (tab === "mine") setSeenCount(receivedCount);
+  }, [tab, receivedCount]);
+  const unseen = tab === "rival" && receivedCount > seenCount;
 
   useEffect(() => {
     if (isFirstRender.current) {
@@ -169,53 +193,91 @@ export default function Play({ view, game, onFire, thinking }: Props) {
             <span className="font-mono font-bold tracking-wider">
               {coordLabel(lastAgainstYou.x, lastAgainstYou.y)}
             </span>
-            , marcado en tu flota
+            {tab === "mine" ? ", marcado abajo" : ", míralo en «Mi flota»"}
           </p>
         </div>
       )}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-semibold text-foam/70">Tablero rival</h2>
-        <Board
-          marks={marks}
-          selected={target}
-          disabled={!view.yourTurn || firing}
-          onCell={(x, y) => !alreadyShot(x, y) && setTarget({ x, y })}
-        />
-        <FleetStatus sunkIds={game.opponentSunk.map((s) => s.id)} title="Su flota:" />
-        <button
-          type="button"
-          onClick={shoot}
-          disabled={!target || !view.yourTurn || firing}
-          // Rojo sólo con casilla elegida: sin objetivo es un botón apagado.
-          className={buttonClass(target ? "danger" : "secondary", "lg")}
-        >
-          {target
-            ? `¡Fuego a ${coordLabel(target.x, target.y)}!`
-            : view.yourTurn
-              ? "Toca una casilla del tablero rival"
-              : "Espera tu turno"}
-        </button>
-        {lastShot && (
-          <p className="text-center text-xs text-foam/60">
-            Tu último disparo: {coordLabel(lastShot.x, lastShot.y)} →{" "}
-            {lastShot.hit ? "¡tocado!" : "agua"}
-          </p>
-        )}
-      </section>
+      <div
+        role="tablist"
+        aria-label="Tablero"
+        className="grid grid-cols-2 gap-1 rounded-2xl bg-white/[0.04] p-1 ring-1 ring-inset ring-white/[0.08]"
+      >
+        {(
+          [
+            ["rival", "Tablero rival"],
+            ["mine", "Mi flota"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={[
+              "relative flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
+              tab === id
+                ? "bg-white/[0.1] text-foam shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                : "text-foam/60 hover:text-foam/85",
+            ].join(" ")}
+          >
+            {label}
+            {id === "mine" && unseen && (
+              <span
+                aria-label="disparos nuevos"
+                className={`size-2 rounded-full ${lastAgainstYou?.hit ? "bg-hit" : "bg-water"}`}
+              />
+            )}
+          </button>
+        ))}
+      </div>
 
-      <section className="flex flex-col gap-2 border-t border-white/[0.08] pt-3">
-        <h2 className="text-sm font-semibold text-foam/70">Tu flota</h2>
-        {/* Más pequeño que el rival: sólo hay que consultarlo, no se toca. */}
-        <div className="mx-auto w-4/5">
+      {tab === "rival" ? (
+        <section className="flex flex-col gap-2">
+          <Board
+            marks={marks}
+            selected={target}
+            disabled={!view.yourTurn || firing}
+            onCell={(x, y) => !alreadyShot(x, y) && setTarget({ x, y })}
+          />
+          <FleetStatus
+            sunkIds={game.opponentSunk.map((s) => s.id)}
+            title="Su flota:"
+          />
+          <button
+            type="button"
+            onClick={shoot}
+            disabled={!target || !view.yourTurn || firing}
+            // Rojo sólo con casilla elegida: sin objetivo es un botón apagado.
+            className={buttonClass(target ? "danger" : "secondary", "lg")}
+          >
+            {target
+              ? `¡Fuego a ${coordLabel(target.x, target.y)}!`
+              : view.yourTurn
+                ? "Toca una casilla del tablero rival"
+                : "Espera tu turno"}
+          </button>
+          {lastShot && (
+            <p className="text-center text-xs text-foam/60">
+              Tu último disparo: {coordLabel(lastShot.x, lastShot.y)} →{" "}
+              {lastShot.hit ? "¡tocado!" : "agua"}
+            </p>
+          )}
+        </section>
+      ) : (
+        <section className="flex flex-col gap-2">
           <Board
             marks={ownMarks(game)}
-            highlight={lastAgainstYou ? { x: lastAgainstYou.x, y: lastAgainstYou.y } : null}
-            compact
+            highlight={
+              lastAgainstYou
+                ? { x: lastAgainstYou.x, y: lastAgainstYou.y }
+                : null
+            }
           />
-        </div>
-        <FleetStatus sunkIds={game.yourSunk} title="Tus barcos:" />
-      </section>
+          <FleetStatus sunkIds={game.yourSunk} title="Tus barcos:" />
+        </section>
+      )}
     </div>
   );
 }
