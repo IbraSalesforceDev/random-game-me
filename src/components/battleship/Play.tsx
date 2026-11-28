@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Board, { type CellMark } from "@/components/battleship/Board";
 import Thinking from "@/components/Thinking";
+import { buttonClass } from "@/components/ui";
+import TurnBanner from "@/components/TurnBanner";
 import { cellKey, coordLabel, FLEET, type Ship, shipCells, shipKind } from "@/lib/games/battleship/rules";
 import type { BattleshipView } from "@/lib/games/battleship/module";
 import type { PlayerView } from "@/lib/server/games";
@@ -129,12 +131,7 @@ export default function Play({ view, game, onFire, thinking }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        className={[
-          "flex items-center justify-center rounded-xl px-4 py-3 text-center font-bold transition-colors",
-          view.yourTurn ? "bg-emerald-400 text-sea-950" : "bg-sea-800 text-foam/70",
-        ].join(" ")}
-      >
+      <TurnBanner yourTurn={view.yourTurn}>
         {view.yourTurn ? (
           "Tu turno — ¡dispara!"
         ) : (
@@ -143,7 +140,7 @@ export default function Play({ view, game, onFire, thinking }: Props) {
             <Thinking active={thinking} />
           </>
         )}
-      </div>
+      </TurnBanner>
 
       {lastAgainstYou && (
         // La `key` cambia con cada disparo recibido, lo que reinicia la animación.
@@ -190,7 +187,8 @@ export default function Play({ view, game, onFire, thinking }: Props) {
           type="button"
           onClick={shoot}
           disabled={!target || !view.yourTurn || firing}
-          className="rounded-xl bg-hit px-4 py-4 text-lg font-bold text-white disabled:bg-sea-800 disabled:text-foam/40 active:brightness-110"
+          // Rojo sólo con casilla elegida: sin objetivo es un botón apagado.
+          className={buttonClass(target ? "danger" : "secondary", "lg")}
         >
           {target ? `¡Fuego a ${coordLabel(target.x, target.y)}!` : "Elige una casilla"}
         </button>
@@ -202,7 +200,7 @@ export default function Play({ view, game, onFire, thinking }: Props) {
         )}
       </section>
 
-      <section className="flex flex-col gap-2 border-t border-sea-700/60 pt-3">
+      <section className="flex flex-col gap-2 border-t border-white/[0.08] pt-3">
         <h2 className="text-sm font-semibold text-foam/70">Tu flota</h2>
         {/* Más pequeño que el rival: sólo hay que consultarlo, no se toca. */}
         <div className="mx-auto w-4/5">

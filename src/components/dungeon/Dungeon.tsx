@@ -21,6 +21,7 @@ import {
   GiWoodenDoor,
 } from "react-icons/gi";
 import Thinking from "@/components/Thinking";
+import TurnBanner from "@/components/TurnBanner";
 import type { DungeonView } from "@/lib/games/dungeon/module";
 import {
   AJAR,
@@ -41,6 +42,7 @@ import {
 import type { LastTurn } from "@/lib/games/dungeon/state";
 import type { Side } from "@/lib/games/types";
 import type { PlayerView } from "@/lib/server/games";
+import { buttonClass } from "@/components/ui";
 
 type Props = {
   view: PlayerView;
@@ -290,12 +292,7 @@ export default function Dungeon({ view, game, onAct, onWait, thinking }: Props) 
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        className={[
-          "flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-center font-bold transition-colors",
-          view.yourTurn ? "bg-emerald-400 text-sea-950" : "bg-sea-800 text-foam/70",
-        ].join(" ")}
-      >
+      <TurnBanner yourTurn={view.yourTurn}>
         {view.yourTurn ? (
           `Tu turno · te quedan ${game.turnsLeft}`
         ) : (
@@ -304,7 +301,7 @@ export default function Dungeon({ view, game, onAct, onWait, thinking }: Props) 
             <Thinking active={thinking} />
           </>
         )}
-      </div>
+      </TurnBanner>
 
       <div className="flex gap-2">
         <Stats title="Tú" hero={game.you} />
@@ -485,7 +482,7 @@ export default function Dungeon({ view, game, onAct, onWait, thinking }: Props) 
           <button
             type="button"
             onClick={() => send(onWait)}
-            className="shrink-0 rounded-lg bg-sea-800 px-3 py-2 text-sm font-semibold ring-1 ring-sea-700 active:brightness-110"
+            className={buttonClass("secondary", "sm", "shrink-0")}
           >
             Esperar
           </button>

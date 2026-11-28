@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Thinking from "@/components/Thinking";
+import TurnBanner from "@/components/TurnBanner";
 import type { Connect4View } from "@/lib/games/connect4/module";
 import { COLUMNS, dropRow, ROWS } from "@/lib/games/connect4/rules";
 import type { PlayerView } from "@/lib/server/games";
@@ -41,12 +42,7 @@ export default function Connect4({ view, game, onDrop, thinking }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        className={[
-          "flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-bold transition-colors",
-          view.yourTurn ? "bg-emerald-400 text-sea-950" : "bg-sea-800 text-foam/70",
-        ].join(" ")}
-      >
+      <TurnBanner yourTurn={view.yourTurn}>
         <span className={`size-4 rounded-full ${DISC[view.yourTurn ? you : rival]}`} />
         {view.yourTurn ? (
           "Tu turno — suelta ficha"
@@ -56,9 +52,9 @@ export default function Connect4({ view, game, onDrop, thinking }: Props) {
             <Thinking active={thinking} />
           </>
         )}
-      </div>
+      </TurnBanner>
 
-      <div className="rounded-2xl bg-sea-700/60 p-2 ring-1 ring-sea-500/40">
+      <div className="rounded-3xl bg-sea-800/70 p-2 ring-1 ring-inset ring-white/10 shadow-[0_24px_48px_-24px_rgba(0,0,0,0.8)]">
         {/* Una columna entera es un botón: en el móvil no hay que afinar. */}
         <div className="grid grid-cols-7 gap-1">
           {Array.from({ length: COLUMNS }, (_, col) => {

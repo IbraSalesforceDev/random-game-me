@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LuRotateCw, LuShuffle } from "react-icons/lu";
 import Board, { type CellMark } from "@/components/battleship/Board";
+import { buttonClass } from "@/components/ui";
 import {
   canPlace,
   cellKey,
@@ -101,16 +103,16 @@ export default function Placement({ onConfirm }: Props) {
         <button
           type="button"
           onClick={() => move({ ...selected, horizontal: !selected.horizontal })}
-          className="rounded-xl bg-sea-700 px-4 py-3 font-semibold ring-1 ring-sea-500/50 active:brightness-110"
+          className={buttonClass("secondary", "md")}
         >
-          ↻ Girar
+          <LuRotateCw aria-hidden /> Girar
         </button>
         <button
           type="button"
           onClick={() => setShips(randomFleet())}
-          className="rounded-xl bg-sea-700 px-4 py-3 font-semibold ring-1 ring-sea-500/50 active:brightness-110"
+          className={buttonClass("secondary", "md")}
         >
-          🎲 Aleatorio
+          <LuShuffle aria-hidden /> Aleatorio
         </button>
       </div>
 
@@ -118,7 +120,7 @@ export default function Placement({ onConfirm }: Props) {
         type="button"
         onClick={confirm}
         disabled={sending}
-        className="rounded-xl bg-emerald-400 px-4 py-4 text-lg font-bold text-sea-950 disabled:opacity-50 active:brightness-110"
+        className={buttonClass("primary", "lg")}
       >
         {sending ? "Enviando…" : "Confirmar flota"}
       </button>

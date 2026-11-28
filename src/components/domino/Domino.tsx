@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Thinking from "@/components/Thinking";
+import TurnBanner from "@/components/TurnBanner";
+import { buttonClass } from "@/components/ui";
 import type { DominoView } from "@/lib/games/domino/module";
 import { type End, sameTile, type Tile } from "@/lib/games/domino/rules";
 import type { PlayerView } from "@/lib/server/games";
@@ -169,12 +171,7 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        className={[
-          "flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-center font-bold transition-colors",
-          view.yourTurn ? "bg-emerald-400 text-sea-950" : "bg-sea-800 text-foam/70",
-        ].join(" ")}
-      >
+      <TurnBanner yourTurn={view.yourTurn}>
         {view.yourTurn ? (
           mustDraw ? (
             "No puedes colocar — roba"
@@ -189,7 +186,7 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
             <Thinking active={thinking} />
           </>
         )}
-      </div>
+      </TurnBanner>
 
       {/* Mientras eliges ficha estás mirando tu mano, no la cadena: si el
           rival coloca y no se dice, la jugada pasa desapercibida. */}
@@ -277,22 +274,22 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
             type="button"
             disabled={!playable}
             onClick={() => send(() => onPlay(selected, "left"))}
-            className="rounded-xl bg-sea-700 px-4 py-3 font-semibold ring-1 ring-sea-500/50 active:brightness-110"
+            className={buttonClass("secondary", "md")}
           >
-            ◀ Por la izquierda
-            <span className="block text-xs font-medium opacity-60">
-              punta {game.ends?.[0]}
+            <span className="flex flex-col items-center">
+              ◀ Por la izquierda
+              <span className="text-xs font-medium opacity-60">punta {game.ends?.[0]}</span>
             </span>
           </button>
           <button
             type="button"
             disabled={!playable}
             onClick={() => send(() => onPlay(selected, "right"))}
-            className="rounded-xl bg-sea-700 px-4 py-3 font-semibold ring-1 ring-sea-500/50 active:brightness-110"
+            className={buttonClass("secondary", "md")}
           >
-            Por la derecha ▶
-            <span className="block text-xs font-medium opacity-60">
-              punta {game.ends?.[1]}
+            <span className="flex flex-col items-center">
+              Por la derecha ▶
+              <span className="text-xs font-medium opacity-60">punta {game.ends?.[1]}</span>
             </span>
           </button>
         </div>
@@ -341,11 +338,13 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
         <button
           type="button"
           onClick={() => send(onDraw)}
-          className="rounded-xl bg-emerald-400 px-4 py-4 text-lg font-bold text-sea-950 active:brightness-110"
+          className={buttonClass("primary", "lg")}
         >
-          Robar del pozo
-          <span className="block text-sm font-medium opacity-70">
-            Quedan {game.poolCount} — robas hasta poder colocar
+          <span className="flex flex-col items-center">
+            Robar del pozo
+            <span className="text-sm font-medium opacity-70">
+              Quedan {game.poolCount} — robas hasta poder colocar
+            </span>
           </span>
         </button>
       )}
@@ -354,11 +353,11 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
         <button
           type="button"
           onClick={() => send(onPass)}
-          className="rounded-xl bg-sea-700 px-4 py-4 text-lg font-bold ring-1 ring-sea-500/50 active:brightness-110"
+          className={buttonClass("secondary", "lg")}
         >
-          Pasar turno
-          <span className="block text-sm font-medium opacity-70">
-            Pozo vacío y no encaja nada
+          <span className="flex flex-col items-center">
+            Pasar turno
+            <span className="text-sm font-medium opacity-70">Pozo vacío y no encaja nada</span>
           </span>
         </button>
       )}

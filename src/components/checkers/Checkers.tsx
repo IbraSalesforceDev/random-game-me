@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Thinking from "@/components/Thinking";
+import TurnBanner from "@/components/TurnBanner";
 import type { CheckersView } from "@/lib/games/checkers/module";
 import {
   CELLS,
@@ -101,12 +102,7 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        className={[
-          "flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-center font-bold transition-colors",
-          view.yourTurn ? "bg-emerald-400 text-sea-950" : "bg-sea-800 text-foam/70",
-        ].join(" ")}
-      >
+      <TurnBanner yourTurn={view.yourTurn}>
         <span className={`size-4 rounded-full ${PIECE[view.yourTurn ? you : rival].dot}`} />
         {view.yourTurn ? (
           game.chainFrom !== null ? (
@@ -122,7 +118,7 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
             <Thinking active={thinking} />
           </>
         )}
-      </div>
+      </TurnBanner>
 
       <div className="grid grid-cols-8 gap-0 overflow-hidden rounded-xl ring-1 ring-sea-500/40">
         {cells.map((i) => {

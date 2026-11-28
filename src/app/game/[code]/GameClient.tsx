@@ -2,15 +2,35 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import type { IconType } from "react-icons";
+import {
+  GiBrokenShield,
+  GiLaurelsTrophy,
+  GiShakingHands,
+  GiSkullCrossedBones,
+} from "react-icons/gi";
+import {
+  LuBot,
+  LuCheck,
+  LuChevronLeft,
+  LuCopy,
+  LuLayoutGrid,
+  LuRotateCcw,
+  LuShare2,
+  LuTriangleAlert,
+} from "react-icons/lu";
 import Placement from "@/components/battleship/Placement";
 import Play from "@/components/battleship/Play";
 import Checkers from "@/components/checkers/Checkers";
 import Connect4 from "@/components/connect4/Connect4";
 import Domino from "@/components/domino/Domino";
 import Dungeon from "@/components/dungeon/Dungeon";
+import GameIcon from "@/components/GameIcon";
 import GamePicker from "@/components/GamePicker";
 import Scoreboard from "@/components/Scoreboard";
 import TicTacToe from "@/components/tictactoe/TicTacToe";
+import { ButtonLink } from "@/components/ButtonLink";
+import { Button, Chip, Eyebrow, Panel, Spinner } from "@/components/ui";
 import { chooseGame, requestRematch, sendMove } from "@/lib/client/session";
 import { useGame } from "@/lib/client/useGame";
 import type { BattleshipView } from "@/lib/games/battleship/module";
@@ -24,8 +44,19 @@ import type { TicTacToeView } from "@/lib/games/tictactoe/module";
 import { BOT_LABEL } from "@/lib/games/types";
 import type { PlayerView } from "@/lib/server/games";
 
+/** Sala de espera: el código bien grande y dos formas de pasarlo. */
 function ShareCode({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
+
+  const copy = async (what: string) => {
+    try {
+      await navigator.clipboard.writeText(what);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Sin permiso de portapapeles: el código sigue a la vista.
+    }
+  };
 
   const share = async () => {
     const url = window.location.href;
@@ -38,33 +69,54 @@ function ShareCode({ code }: { code: string }) {
         // El usuario canceló el diálogo: caemos al portapapeles.
       }
     }
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+    await copy(url);
   };
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <p className="text-foam/70">Pásale este código a tu rival:</p>
-      <p className="rounded-2xl bg-sea-800 px-8 py-4 font-mono text-5xl font-bold tracking-[0.2em] ring-1 ring-sea-500/50">
-        {code}
+    <div className="flex flex-col gap-4">
+      <Panel className="animate-rise flex flex-col items-center px-5 pt-7 pb-5 text-center">
+        <span className="flex items-center gap-2 text-sm font-medium text-foam/70">
+          <span className="relative flex size-2.5" aria-hidden>
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-amber-300/70" />
+            <span className="relative inline-flex size-2.5 rounded-full bg-amber-300" />
+          </span>
+          Esperando a tu rival
+        </span>
+
+        <Eyebrow className="mt-6">Código de la sala</Eyebrow>
+        <div className="mt-3 flex gap-2" aria-label={`Código ${code}`}>
+          {code.split("").map((ch, i) => (
+            <span
+              key={i}
+              className="grid h-[4.5rem] w-14 place-items-center rounded-2xl bg-ink/80 font-mono text-4xl font-semibold ring-1 ring-inset ring-white/10 shadow-[inset_0_-10px_20px_rgba(255,255,255,0.03)]"
+            >
+              {ch}
+            </span>
+          ))}
+        </div>
+
+        <div className="mt-7 grid w-full grid-cols-2 gap-2">
+          <Button size="md" onClick={share}>
+            <LuShare2 className="size-4" /> Compartir
+          </Button>
+          <Button size="md" variant="secondary" onClick={() => copy(code)}>
+            {copied ? <LuCheck className="size-4 text-emerald-300" /> : <LuCopy className="size-4" />}
+            {copied ? "¡Copiado!" : "Copiar"}
+          </Button>
+        </div>
+      </Panel>
+      <p className="animate-rise px-6 text-center text-sm text-foam/45 [animation-delay:80ms]">
+        En cuanto abra el enlace o meta el código, la partida empieza para los dos.
       </p>
-      <button
-        type="button"
-        onClick={share}
-        className="rounded-xl bg-sea-700 px-6 py-3 font-semibold ring-1 ring-sea-500/50 active:brightness-110"
-      >
-        {copied ? "¡Enlace copiado!" : "Compartir enlace"}
-      </button>
     </div>
   );
 }
 
 function Waiting({ message }: { message: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 py-8 text-center">
-      <span className="size-8 animate-spin rounded-full border-2 border-sea-500 border-t-transparent" />
-      <p className="text-foam/70">{message}</p>
+    <div className="flex flex-col items-center gap-4 py-10 text-center text-foam/60">
+      <Spinner className="size-7 text-emerald-300" />
+      <p>{message}</p>
     </div>
   );
 }
@@ -183,18 +235,35 @@ const CHAIN_MS: Record<string, number> = { battleship: 1000, domino: 1000 };
 const DEFAULT_CHAIN_MS = 620;
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
-const OUTCOME = {
-  won: { emoji: "🏆", title: "¡Has ganado!", box: "bg-emerald-400 text-sea-950" },
-  lost: { emoji: "💥", title: "Has perdido", box: "bg-sunk text-foam" },
-  draw: { emoji: "🤝", title: "Empate", box: "bg-sea-700 text-foam" },
-} as const;
+type Outcome = { Icon: IconType; title: string; tone: string; glow: string };
+
+const OUTCOME: Record<"won" | "lost" | "draw", Outcome> = {
+  won: {
+    Icon: GiLaurelsTrophy,
+    title: "¡Has ganado!",
+    tone: "bg-emerald-400/15 text-emerald-300 ring-emerald-300/40",
+    glow: "rgba(52,211,153,0.35)",
+  },
+  lost: {
+    Icon: GiBrokenShield,
+    title: "Has perdido",
+    tone: "bg-rose-400/15 text-rose-300 ring-rose-300/40",
+    glow: "rgba(251,113,133,0.28)",
+  },
+  draw: {
+    Icon: GiShakingHands,
+    title: "Empate",
+    tone: "bg-sky-400/15 text-sky-300 ring-sky-300/40",
+    glow: "rgba(56,189,248,0.25)",
+  },
+};
 
 /** En equipo el resultado es de los dos, así que se cuenta en plural. */
-const TEAM_OUTCOME = {
-  won: { emoji: "🏆", title: "¡Lo habéis conseguido!", box: "bg-emerald-400 text-sea-950" },
-  lost: { emoji: "💀", title: "La mazmorra os ha vencido", box: "bg-sunk text-foam" },
+const TEAM_OUTCOME: Record<"won" | "lost" | "draw", Outcome> = {
+  won: { ...OUTCOME.won, title: "¡Lo habéis conseguido!" },
+  lost: { ...OUTCOME.lost, Icon: GiSkullCrossedBones, title: "La mazmorra os ha vencido" },
   draw: OUTCOME.draw,
-} as const;
+};
 
 export default function GameClient({ code }: { code: string }) {
   const { view, setView, error, setError, ready, refresh, freeze } = useGame(code);
@@ -214,16 +283,15 @@ export default function GameClient({ code }: { code: string }) {
 
   if (error) {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-6 p-6 text-center">
-        <h1 className="text-2xl font-bold">Vaya…</h1>
-        <p className="text-foam/70">{error}</p>
-        <Link
-          href="/"
-          className="rounded-xl bg-sea-700 px-6 py-3 font-semibold ring-1 ring-sea-500/50"
-          onClick={() => setError(null)}
-        >
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-5 p-6 text-center">
+        <span className="animate-pop grid size-16 place-items-center rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-inset ring-amber-300/40">
+          <LuTriangleAlert className="size-7" />
+        </span>
+        <h1 className="text-2xl font-semibold tracking-tight">Vaya…</h1>
+        <p className="text-foam/65">{error}</p>
+        <ButtonLink href="/" size="md" onClick={() => setError(null)}>
           Volver al inicio
-        </Link>
+        </ButtonLink>
       </main>
     );
   }
@@ -270,17 +338,36 @@ export default function GameClient({ code }: { code: string }) {
   const outcome = view.outcome ? (view.cooperative ? TEAM_OUTCOME : OUTCOME)[view.outcome] : null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-4">
-      <header className="flex items-center justify-between gap-2 text-sm text-foam/50">
-        <Link href="/">← Salir</Link>
-        <span className="truncate">{view.gameName}</span>
-        <span className={view.botLevel ? "" : "font-mono tracking-widest"}>
-          {view.botLevel ? `🤖 Bot · ${BOT_LABEL[view.botLevel]}` : `SALA ${view.code}`}
-        </span>
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-4 pb-8">
+      <header className="flex items-center gap-3">
+        <Link
+          href="/"
+          aria-label="Salir"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-white/[0.05] text-foam/70 ring-1 ring-inset ring-white/10 transition hover:text-foam active:scale-95"
+        >
+          <LuChevronLeft className="size-5" />
+        </Link>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {view.game && view.status !== "choosing" && <GameIcon id={view.game} size="sm" />}
+          <span className="truncate font-semibold tracking-tight">
+            {view.status === "choosing" || !view.gameName ? "Piques" : view.gameName}
+          </span>
+        </div>
+        {view.botLevel ? (
+          <Chip>
+            <LuBot className="size-3.5 text-sky-300" /> Bot · {BOT_LABEL[view.botLevel]}
+          </Chip>
+        ) : (
+          <Chip>
+            <span className="text-foam/45">Sala</span>
+            <span className="font-mono font-semibold tracking-wider text-foam">{view.code}</span>
+          </Chip>
+        )}
       </header>
 
       {notice && (
-        <p className="rounded-lg bg-amber-400/15 px-3 py-2 text-center text-sm text-amber-200 ring-1 ring-amber-400/30">
+        <p className="animate-rise flex items-center justify-center gap-2 rounded-2xl bg-amber-400/10 px-4 py-2.5 text-center text-sm text-amber-100 ring-1 ring-inset ring-amber-300/25">
+          <LuTriangleAlert className="size-4 shrink-0 text-amber-300" />
           {notice}
         </p>
       )}
@@ -298,41 +385,60 @@ export default function GameClient({ code }: { code: string }) {
       {view.status === "playing" && <ActiveGame view={view} move={move} thinking={thinking} />}
 
       {view.status === "finished" && outcome && (
-        <div className="flex flex-col gap-5">
-          <div className={`rounded-2xl px-6 py-8 text-center ${outcome.box}`}>
-            <p className="text-5xl">{outcome.emoji}</p>
-            <h1 className="mt-2 text-3xl font-black">{outcome.title}</h1>
-            <p className="mt-1 opacity-80">{view.gameName}</p>
-          </div>
-
-          <Scoreboard
-            tally={view.game ? view.scores[view.game] : undefined}
-            team={view.cooperative}
-          />
+        <div className="flex flex-col gap-3">
+          <Panel className="animate-rise relative overflow-hidden px-6 pt-9 pb-6 text-center">
+            {/* Resplandor del color del resultado detrás del icono. */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 -top-24 h-64"
+              style={{ background: `radial-gradient(closest-side, ${outcome.glow}, transparent)` }}
+            />
+            <span
+              className={`animate-pop relative mx-auto grid size-24 place-items-center rounded-full ring-1 ring-inset ${outcome.tone}`}
+            >
+              <outcome.Icon className="size-12" />
+            </span>
+            <h1 className="relative mt-5 text-3xl font-semibold tracking-tight">{outcome.title}</h1>
+            <p className="relative mt-1.5 flex items-center justify-center gap-2 text-foam/60">
+              {view.game && <GameIcon id={view.game} size="sm" />}
+              {view.gameName}
+            </p>
+            <div className="relative mt-6">
+              <Scoreboard
+                tally={view.game ? view.scores[view.game] : undefined}
+                team={view.cooperative}
+              />
+            </div>
+          </Panel>
 
           {/* Las dos primeras se quedan en la sala; salir se separa y se avisa. */}
-          <button
-            type="button"
+          <Button
             onClick={() => guard(async () => setView(await requestRematch(code, true)))}
-            className="rounded-xl bg-emerald-400 px-4 py-4 text-lg font-bold text-sea-950 active:brightness-110"
+            className="animate-rise w-full justify-start px-5 text-left [animation-delay:80ms]"
           >
-            Revancha
-            <span className="block text-sm font-medium opacity-70">
-              Otra de {view.gameName?.toLowerCase()}
+            <LuRotateCcw className="size-5 shrink-0" />
+            <span className="flex flex-col">
+              Revancha
+              <span className="text-sm font-medium opacity-70">
+                Otra de {view.gameName?.toLowerCase()}
+              </span>
             </span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="secondary"
             onClick={() => guard(async () => setView(await requestRematch(code)))}
-            className="rounded-xl bg-sea-700 px-4 py-4 text-lg font-bold ring-1 ring-sea-500/50 active:brightness-110"
+            className="animate-rise w-full justify-start px-5 text-left [animation-delay:130ms]"
           >
-            Cambiar de juego
-            <span className="block text-sm font-medium opacity-70">Volvéis a elegir</span>
-          </button>
+            <LuLayoutGrid className="size-5 shrink-0 text-foam/70" />
+            <span className="flex flex-col">
+              Cambiar de juego
+              <span className="text-sm font-medium text-foam/55">Volvéis a elegir</span>
+            </span>
+          </Button>
 
           <Link
             href="/"
-            className="mt-2 text-center text-sm text-foam/45 underline decoration-foam/20 underline-offset-4"
+            className="mt-3 text-center text-sm text-foam/40 underline decoration-foam/20 underline-offset-4 transition hover:text-foam/70"
           >
             {view.botLevel ? "Volver al inicio" : `Salir de la sala ${view.code}`}
           </Link>
