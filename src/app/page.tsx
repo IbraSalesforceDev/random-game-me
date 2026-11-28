@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import InstallHint from "@/components/InstallHint";
 import { createGame, saveToken } from "@/lib/client/session";
 import { BOT_LABEL, BOT_LEVELS } from "@/lib/games/types";
 
@@ -126,6 +127,8 @@ export default function Home() {
       <p className="text-center text-xs text-foam/40">
         Comparte el código con quien quieras, o pícate con el bot.
       </p>
+
+      <InstallHint />
     </main>
   );
 }
