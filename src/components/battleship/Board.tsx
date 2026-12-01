@@ -1,6 +1,6 @@
 "use client";
 
-import HullSegment, {
+import ShipSprite, {
   HullDefs,
   type HullTone,
 } from "@/components/battleship/ShipHull";
@@ -27,9 +27,9 @@ export type CellMark =
   | "halo";
 
 const MARK_CLASS: Record<CellMark, string> = {
-  empty: "bg-linear-to-br from-sea-700/70 to-sea-800/80",
+  empty: "bg-linear-to-br from-[#1a5f93] to-[#0f456f]",
   ship: "bg-linear-to-b from-slate-200 to-slate-400",
-  hit: "bg-linear-to-b from-red-400 to-red-600",
+  hit: "bg-linear-to-b from-red-800 to-red-950",
   sunk: "bg-linear-to-b from-red-900 to-sunk",
   miss: "bg-linear-to-br from-sea-800/80 to-sea-900",
   preview: "bg-emerald-400/70",
@@ -70,29 +70,24 @@ export default function Board({
 }: Props) {
   const cells: React.ReactNode[] = [];
 
-  // Qué trozo de qué barco cae en cada casilla.
+  // Casillas con barco (para pintarlas de agua) y la primera de cada barco,
+  // que es donde se dibuja entero.
   const hull = new Map<
     string,
     {
-      kind: string;
-      index: number;
-      size: number;
-      horizontal: boolean;
       tone: HullTone;
+      sprite?: { kind: string; size: number; horizontal: boolean };
     }
   >();
   for (const { ship, tone = "normal" } of ships) {
     const size = FLEET.find((k) => k.id === ship.id)?.size ?? 1;
     shipCells(ship).forEach((c, i) => {
-      // En vertical el trozo se gira y la proa mira arriba: la primera
-      // casilla (la de arriba) es la proa.
-      const index = ship.horizontal ? i : size - 1 - i;
       hull.set(cellKey(c.x, c.y), {
-        kind: ship.id,
-        index,
-        size,
-        horizontal: ship.horizontal,
         tone,
+        sprite:
+          i === 0
+            ? { kind: ship.id, size, horizontal: ship.horizontal }
+            : undefined,
       });
     });
   }
@@ -124,25 +119,28 @@ export default function Board({
             !disabled && onCell ? "active:brightness-125" : "",
           ].join(" ")}
         >
-          {seg && <HullSegment {...seg} />}
+          {seg?.sprite && <ShipSprite {...seg.sprite} tone={seg.tone} />}
+          {/* Fallo: un piquete blanco con su onda en el agua. */}
           {mark === "miss" && (
-            <span className="animate-splash absolute inset-0 m-auto size-2/5 rounded-full bg-miss" />
+            <span className="animate-splash pointer-events-none absolute inset-0 z-20 grid place-items-center">
+              <span className="absolute size-[62%] rounded-full border border-white/35" />
+              <span className="size-[30%] rounded-full bg-linear-to-b from-white to-slate-300 shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
+            </span>
           )}
-          {(mark === "hit" || mark === "sunk") &&
-            (seg ? (
-              // Sobre el casco, el impacto es un fogonazo: brasa con su halo.
+          {/* Impacto: fuego. Sobre un barco hundido se queda en brasas, para
+              que se siga viendo el casco. */}
+          {(mark === "hit" || mark === "sunk") && (
+            <span className="animate-splash pointer-events-none absolute inset-0 z-20 grid place-items-center">
               <span
                 className={[
-                  "animate-splash absolute inset-0 m-auto rounded-full bg-radial from-amber-200 via-orange-500 to-red-600/0",
-                  // Hundido, las brasas se quedan pequeñas y dejan ver el casco.
-                  seg.tone === "sunk" ? "size-2/5 opacity-80" : "size-3/5",
+                  "rounded-full bg-radial from-yellow-100 via-orange-500 to-red-600/0",
+                  seg?.tone === "sunk"
+                    ? "size-1/2 opacity-80"
+                    : "size-[85%] animate-pulse",
                 ].join(" ")}
               />
-            ) : (
-              <span className="animate-splash absolute inset-0 grid place-items-center text-[0.9em] leading-none font-black text-white drop-shadow">
-                {mark === "sunk" ? "☠" : "✕"}
-              </span>
-            ))}
+            </span>
+          )}
           {isLast && (
             <span className="animate-last-move pointer-events-none absolute -inset-px z-10 rounded-[3px] border-2 border-foam" />
           )}
