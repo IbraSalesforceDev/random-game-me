@@ -248,6 +248,8 @@ export default function Play({ view, game, onFire, thinking }: Props) {
         <section className="flex flex-col gap-2">
           <Board
             marks={marks}
+            // Del rival sólo se conoce la forma de lo ya hundido.
+            ships={game.opponentSunk.map((ship) => ({ ship, tone: "sunk" }))}
             selected={target}
             disabled={!view.yourTurn || firing}
             onCell={(x, y) => !alreadyShot(x, y) && setTarget({ x, y })}
@@ -287,6 +289,10 @@ export default function Play({ view, game, onFire, thinking }: Props) {
         <section className="flex flex-col gap-2">
           <Board
             marks={ownMarks(game)}
+            ships={game.yourShips.map((ship) => ({
+              ship,
+              tone: game.yourSunk.includes(ship.id) ? "sunk" : "normal",
+            }))}
             highlight={
               lastAgainstYou
                 ? { x: lastAgainstYou.x, y: lastAgainstYou.y }

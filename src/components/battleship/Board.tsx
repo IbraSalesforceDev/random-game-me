@@ -1,10 +1,20 @@
 "use client";
 
+import HullSegment, {
+  HullDefs,
+  type HullTone,
+} from "@/components/battleship/ShipHull";
 import {
   BOARD_SIZE,
   cellKey,
   COLUMN_LABELS,
+  FLEET,
+  type Ship,
+  shipCells,
 } from "@/lib/games/battleship/rules";
+
+/** Barco a dibujar entero sobre el tablero, con su tono. */
+export type DrawnShip = { ship: Ship; tone?: HullTone };
 
 export type CellMark =
   | "empty"
@@ -42,6 +52,11 @@ type Props = {
   highlight?: { x: number; y: number } | null;
   /** Versión pequeña, para el tablero propio durante la partida. */
   compact?: boolean;
+  /**
+   * Barcos de los que se conoce la forma: los tuyos y los del rival ya
+   * hundidos. Se dibujan como barcos; los impactos van encima.
+   */
+  ships?: DrawnShip[];
 };
 
 export default function Board({
@@ -51,8 +66,36 @@ export default function Board({
   disabled,
   highlight,
   compact,
+  ships = [],
 }: Props) {
   const cells: React.ReactNode[] = [];
+
+  // Qué trozo de qué barco cae en cada casilla.
+  const hull = new Map<
+    string,
+    {
+      kind: string;
+      index: number;
+      size: number;
+      horizontal: boolean;
+      tone: HullTone;
+    }
+  >();
+  for (const { ship, tone = "normal" } of ships) {
+    const size = FLEET.find((k) => k.id === ship.id)?.size ?? 1;
+    shipCells(ship).forEach((c, i) => {
+      // En vertical el trozo se gira y la proa mira arriba: la primera
+      // casilla (la de arriba) es la proa.
+      const index = ship.horizontal ? i : size - 1 - i;
+      hull.set(cellKey(c.x, c.y), {
+        kind: ship.id,
+        index,
+        size,
+        horizontal: ship.horizontal,
+        tone,
+      });
+    });
+  }
 
   for (let y = 0; y < BOARD_SIZE; y++) {
     for (let x = 0; x < BOARD_SIZE; x++) {
@@ -60,6 +103,10 @@ export default function Board({
       const mark = marks[key] ?? "empty";
       const isSelected = selected?.x === x && selected?.y === y;
       const isLast = !isSelected && highlight?.x === x && highlight?.y === y;
+      const seg = hull.get(key);
+      // Bajo un barco dibujado se ve agua; sólo el aviso de «no cabe» manda.
+      const bg =
+        seg && mark !== "invalid" ? MARK_CLASS.empty : MARK_CLASS[mark];
 
       cells.push(
         <button
@@ -70,21 +117,26 @@ export default function Board({
           aria-label={`${COLUMN_LABELS[x]}${y + 1}`}
           className={[
             "relative aspect-square rounded-[3px] transition-colors",
-            MARK_CLASS[mark],
+            bg,
             isSelected
               ? "z-10 ring-2 ring-amber-300 ring-inset shadow-[0_0_14px_rgba(252,211,77,0.6)]"
               : "",
             !disabled && onCell ? "active:brightness-125" : "",
           ].join(" ")}
         >
+          {seg && <HullSegment {...seg} />}
           {mark === "miss" && (
             <span className="animate-splash absolute inset-0 m-auto size-2/5 rounded-full bg-miss" />
           )}
-          {(mark === "hit" || mark === "sunk") && (
-            <span className="animate-splash absolute inset-0 grid place-items-center text-[0.9em] leading-none font-black text-white drop-shadow">
-              {mark === "sunk" ? "☠" : "✕"}
-            </span>
-          )}
+          {(mark === "hit" || mark === "sunk") &&
+            (seg ? (
+              // Sobre el casco, el impacto es un fogonazo: brasa con su halo.
+              <span className="animate-splash absolute inset-0 m-auto size-3/5 rounded-full bg-radial from-amber-200 via-orange-500 to-red-600/0" />
+            ) : (
+              <span className="animate-splash absolute inset-0 grid place-items-center text-[0.9em] leading-none font-black text-white drop-shadow">
+                {mark === "sunk" ? "☠" : "✕"}
+              </span>
+            ))}
           {isLast && (
             <span className="animate-last-move pointer-events-none absolute -inset-px z-10 rounded-[3px] border-2 border-foam" />
           )}
@@ -106,6 +158,7 @@ export default function Board({
         gridTemplateColumns: `1.1rem repeat(${BOARD_SIZE}, minmax(0, 1fr))`,
       }}
     >
+      <HullDefs />
       <div />
       {COLUMN_LABELS.map((letter) => (
         <div key={letter} className={labelClass}>

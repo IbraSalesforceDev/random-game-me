@@ -78,7 +78,14 @@ export default function Placement({ onConfirm }: Props) {
         confirma.
       </p>
 
-      <Board marks={marks} onCell={(x, y) => move({ ...selected, x, y })} />
+      <Board
+        marks={marks}
+        ships={ships.map((ship) => ({
+          ship,
+          tone: ship.id === selectedId ? "selected" : "normal",
+        }))}
+        onCell={(x, y) => move({ ...selected, x, y })}
+      />
 
       {/* La regla de no tocarse, junto a la muestra de cómo se ve. */}
       <p className="-mt-2 flex items-center justify-center gap-2 text-xs text-foam/60">

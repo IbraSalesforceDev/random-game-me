@@ -3,6 +3,21 @@
 import { useEffect, useRef, useState } from "react";
 import type { IconType } from "react-icons";
 import {
+  GiAmphora,
+  GiBarrel,
+  GiBrokenPottery,
+  GiBrokenSkull,
+  GiCandles,
+  GiCobweb,
+  GiCrossedBones,
+  GiFountain,
+  GiGrass,
+  GiMushrooms,
+  GiPlantRoots,
+  GiStonePile,
+  GiTable,
+  GiWoodenChair,
+  GiWoodenCrate,
   GiBroadsword,
   GiCheckedShield,
   GiGoblinHead,
@@ -78,6 +93,54 @@ const ITEM: Record<Item, Glyph> = {
   haste: { Icon: GiWingfoot, color: "text-cyan-300" },
   ward: { Icon: GiMagicShield, color: "text-violet-300" },
 };
+/**
+ * Adornos del suelo: sólo ambientación, no se recogen ni estorban. Salen de la
+ * casilla misma, así que los dos jugadores ven lo mismo sin que el servidor
+ * sepa nada, y sólo en lo descubierto. El peso es cuánto se repite cada uno.
+ */
+const DECOR: { Icon: IconType; weight: number }[] = [
+  { Icon: GiCrossedBones, weight: 5 },
+  { Icon: GiBrokenSkull, weight: 3 },
+  { Icon: GiCobweb, weight: 4 },
+  { Icon: GiGrass, weight: 4 },
+  { Icon: GiMushrooms, weight: 3 },
+  { Icon: GiPlantRoots, weight: 2 },
+  { Icon: GiStonePile, weight: 3 },
+  { Icon: GiBarrel, weight: 2 },
+  { Icon: GiWoodenCrate, weight: 2 },
+  { Icon: GiBrokenPottery, weight: 2 },
+  { Icon: GiAmphora, weight: 1 },
+  { Icon: GiCandles, weight: 2 },
+  { Icon: GiTable, weight: 1 },
+  { Icon: GiWoodenChair, weight: 1 },
+  { Icon: GiFountain, weight: 1 },
+];
+const DECOR_TOTAL = DECOR.reduce((n, d) => n + d.weight, 0);
+/** Dónde va dentro de la casilla: un poco desplazado para que no parezca rejilla. */
+const DECOR_SPOT = [
+  "top-[8%] left-[8%]",
+  "top-[8%] right-[8%]",
+  "bottom-[8%] left-[8%]",
+  "bottom-[8%] right-[8%]",
+];
+
+/** Adorno de una casilla, o nada (unas cinco de cada seis van limpias). */
+function decorFor(i: number) {
+  // Mezcla de enteros barata y estable: el mismo índice da siempre lo mismo.
+  let h = Math.imul(i + 0x9e37, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  if (h % 100 >= 16) return null;
+  let pick = (h >>> 8) % DECOR_TOTAL;
+  const d = DECOR.find((x) => (pick -= x.weight) < 0)!;
+  return {
+    Icon: d.Icon,
+    spot: DECOR_SPOT[(h >>> 4) % 4],
+    flip: (h >>> 6) % 2 === 1,
+  };
+}
+
 const BEAST: Record<MonsterKind, Glyph> = {
   rat: { Icon: GiRat, color: "text-amber-600" },
   goblin: { Icon: GiGoblinHead, color: "text-lime-400" },
@@ -433,6 +496,28 @@ export default function Dungeon({
                         : "",
                     ].join(" ")}
                   >
+                    {/* Adorno: pequeño, sin color y medio transparente, para
+                        que nunca se confunda con algo que se puede coger. */}
+                    {cell.known &&
+                      !dibujo &&
+                      i !== game.you.pos &&
+                      i !== game.rival.pos &&
+                      (() => {
+                        const deco = decorFor(i);
+                        return (
+                          deco && (
+                            <deco.Icon
+                              aria-hidden
+                              className={[
+                                "pointer-events-none absolute size-[55%] text-stone-300",
+                                deco.spot,
+                                deco.flip ? "-scale-x-100" : "",
+                                cell.lit ? "opacity-30" : "opacity-15",
+                              ].join(" ")}
+                            />
+                          )
+                        );
+                      })()}
                     {dibujo && (
                       <dibujo.Icon
                         className={[
