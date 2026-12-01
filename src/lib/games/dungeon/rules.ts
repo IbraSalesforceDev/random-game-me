@@ -144,6 +144,7 @@ export type FurnitureKind =
   | "desk"
   | "anvil"
   | "tomb"
+  | "fountain"
   | "rug";
 
 /**
@@ -169,6 +170,7 @@ const MUEBLES: FurnitureKind[] = [
   "desk",
   "anvil",
   "tomb",
+  "fountain",
 ];
 /** Los que van contra la pared de arriba de la sala. */
 const CONTRA_LA_PARED = new Set<FurnitureKind>([
@@ -404,7 +406,9 @@ export function generate(): Board {
       for (let dy = 0; dy < f.h; dy++)
         for (let dx = 0; dx < f.w; dx++) bajoMueble.add(f.cell + dy * W + dx);
     }
-    const enSala = shuffled(mitad.filter((i) => room[i] > 0 && !bajoMueble.has(i)));
+    const enSala = shuffled(
+      mitad.filter((i) => room[i] > 0 && !bajoMueble.has(i)),
+    );
     const enPasillo = shuffled(
       mitad.filter(
         (i) =>

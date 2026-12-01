@@ -3,28 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { IconType } from "react-icons";
 import {
-  GiAnvil,
-  GiBed,
-  GiBookshelf,
-  GiCoffin,
-  GiDesk,
-  GiFireplace,
-  GiStoneThrone,
-  GiTombstone,
-  GiAmphora,
-  GiBarrel,
   GiBrokenPottery,
   GiBrokenSkull,
   GiCandles,
   GiCobweb,
-  GiFountain,
   GiGrass,
   GiMushrooms,
   GiPlantRoots,
   GiStonePile,
-  GiTable,
-  GiWoodenChair,
-  GiWoodenCrate,
   GiBroadsword,
   GiCheckedShield,
   GiGoblinHead,
@@ -42,12 +28,12 @@ import {
   GiWingfoot,
   GiWoodenDoor,
 } from "react-icons/gi";
+import FurnitureArt from "@/components/dungeon/FurnitureArt";
 import Thinking from "@/components/Thinking";
 import TurnBanner from "@/components/TurnBanner";
 import type { DungeonView } from "@/lib/games/dungeon/module";
 import {
   type Furniture,
-  type FurnitureKind,
   AJAR,
   defOf,
   DOOR,
@@ -159,6 +145,38 @@ const FLOOR: React.CSSProperties[] = [
     backgroundSize: "160px 160px, 50% 50%",
   },
 ];
+/**
+ * Pasillo: piedra algo más oscura que las salas para que éstas resalten, y
+ * losas variadas (entera, partida en dos a lo largo o a lo ancho) según la
+ * casilla, para que no parezca una plaza de baldosas iguales.
+ */
+const CORRIDOR: React.CSSProperties[] = [
+  {
+    backgroundColor: "#737a84",
+    backgroundImage: `${NOISE}`,
+    backgroundSize: "160px 160px",
+  },
+  {
+    backgroundColor: "#6e7580",
+    backgroundImage: `linear-gradient(rgba(0,0,0,0.22) 1px, transparent 1px), ${NOISE}`,
+    backgroundSize: "100% 50%, 160px 160px",
+    backgroundPosition: "0 50%, 0 0",
+  },
+  {
+    backgroundColor: "#78808a",
+    backgroundImage: `linear-gradient(90deg, rgba(0,0,0,0.22) 1px, transparent 1px), ${NOISE}`,
+    backgroundSize: "50% 100%, 160px 160px",
+    backgroundPosition: "50% 0, 0 0",
+  },
+];
+
+/** Estilo del suelo de una casilla. */
+function floorStyle(i: number, floor: number): React.CSSProperties {
+  if (floor >= 0) return FLOOR[floorOf(floor)];
+  const h = (Math.imul(i + 7, 0x9e3779b1) >>> 0) % 7;
+  return CORRIDOR[h < 4 ? 0 : h < 6 ? 1 : 2];
+}
+
 /** Índice de suelo: el 0 es pasillo; las salas van del 1 en adelante. */
 const floorOf = (floor: number) =>
   floor < 0 ? 0 : 1 + (floor % (FLOOR.length - 1));
@@ -168,17 +186,6 @@ const floorOf = (floor: number) =>
  * que se lean como mobiliario y no como algo que se recoge. La alfombra no
  * lleva icono: es un rectángulo de tela con su cenefa.
  */
-const FURNITURE: Record<Exclude<FurnitureKind, "rug">, Glyph> = {
-  table: { Icon: GiTable, color: "text-[#7a5838]" },
-  bookshelf: { Icon: GiBookshelf, color: "text-[#7a5838]" },
-  coffin: { Icon: GiCoffin, color: "text-stone-500" },
-  fireplace: { Icon: GiFireplace, color: "text-stone-400" },
-  throne: { Icon: GiStoneThrone, color: "text-stone-400" },
-  bed: { Icon: GiBed, color: "text-[#7a5838]" },
-  desk: { Icon: GiDesk, color: "text-[#7a5838]" },
-  anvil: { Icon: GiAnvil, color: "text-stone-500" },
-  tomb: { Icon: GiTombstone, color: "text-stone-400" },
-};
 
 /** Trozo de mueble que cae en una casilla de la pantalla. */
 function FurnitureSlice({
@@ -212,31 +219,7 @@ function FurnitureSlice({
       aria-hidden
       className={`pointer-events-none absolute inset-0 overflow-hidden ${lit ? "" : "opacity-55"}`}
     >
-      {piece.kind === "rug" ? (
-        <span
-          style={{
-            ...caja,
-            inset: undefined,
-            background:
-              "repeating-linear-gradient(90deg, rgba(0,0,0,0.12) 0 2px, transparent 2px 6px), linear-gradient(#7b2335, #5a1726)",
-            boxShadow:
-              "inset 0 0 0 3px #5a1726, inset 0 0 0 5px rgba(234,179,8,0.55), inset 0 0 0 8px #6b1e2e",
-            borderRadius: "4px",
-            opacity: 0.85,
-            scale: "0.92",
-          }}
-        />
-      ) : (
-        (() => {
-          const { Icon, color } = FURNITURE[piece.kind];
-          return (
-            <Icon
-              style={caja}
-              className={`${color} p-[6%] opacity-80 drop-shadow-[0_3px_3px_rgba(0,0,0,0.75)]`}
-            />
-          );
-        })()
-      )}
+      <FurnitureArt kind={piece.kind} style={caja} />
     </span>
   );
 }
@@ -253,14 +236,8 @@ const DECOR: { Icon: IconType; weight: number }[] = [
   { Icon: GiMushrooms, weight: 3 },
   { Icon: GiPlantRoots, weight: 2 },
   { Icon: GiStonePile, weight: 3 },
-  { Icon: GiBarrel, weight: 2 },
-  { Icon: GiWoodenCrate, weight: 2 },
   { Icon: GiBrokenPottery, weight: 2 },
-  { Icon: GiAmphora, weight: 1 },
   { Icon: GiCandles, weight: 2 },
-  { Icon: GiTable, weight: 1 },
-  { Icon: GiWoodenChair, weight: 1 },
-  { Icon: GiFountain, weight: 1 },
 ];
 const DECOR_TOTAL = DECOR.reduce((n, d) => n + d.weight, 0);
 /** Dónde va dentro de la casilla: un poco desplazado para que no parezca rejilla. */
@@ -436,7 +413,7 @@ const BORDE: Record<number, string> = {
   // Bloque de piedra: más grueso y con sombra, que fino parecía un marco.
   // Sin redondear ni contorno: así los tramos se unen en un muro seguido.
   [WALL]: "bg-stone-400 shadow-[0_2px_3px_rgba(0,0,0,0.65)]",
-  [DOOR]: "bg-amber-500",
+  [DOOR]: "bg-amber-500 shadow-[0_0_0_1px_rgba(28,20,13,0.8)]",
   [AJAR]: "bg-amber-900/70",
 };
 
@@ -648,7 +625,7 @@ export default function Dungeon({
                         ? "shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.5)]"
                         : "",
                     ].join(" ")}
-                    style={cell.known ? FLOOR[floorOf(cell.floor)] : undefined}
+                    style={cell.known ? floorStyle(i, cell.floor) : undefined}
                   >
                     {/* Fuera de tu luz el suelo se apaga, sea de la sala que sea. */}
                     {cell.known && !cell.lit && (
@@ -675,10 +652,10 @@ export default function Dungeon({
                             <deco.Icon
                               aria-hidden
                               className={[
-                                "pointer-events-none absolute size-[55%] text-stone-300",
+                                "pointer-events-none absolute size-[40%] text-stone-300",
                                 deco.spot,
                                 deco.flip ? "-scale-x-100" : "",
-                                cell.lit ? "opacity-20" : "opacity-10",
+                                cell.lit ? "opacity-[0.16]" : "opacity-[0.08]",
                               ].join(" ")}
                             />
                           )
