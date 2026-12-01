@@ -396,7 +396,15 @@ export function generate(): Board {
     const items = new Array<Item | null>(CELLS).fill(null);
     const monsters = new Array<Monster | null>(CELLS).fill(null);
     const mitad = Array.from({ length: CENTER }, (_, i) => i);
-    const enSala = shuffled(mitad.filter((i) => room[i] > 0));
+    // Nada encima de los muebles (la alfombra sí vale): un objeto sobre una
+    // mesa dibujada costaba de ver y parecía parte del mueble.
+    const bajoMueble = new Set<number>();
+    for (const f of furniture) {
+      if (f.kind === "rug") continue;
+      for (let dy = 0; dy < f.h; dy++)
+        for (let dx = 0; dx < f.w; dx++) bajoMueble.add(f.cell + dy * W + dx);
+    }
+    const enSala = shuffled(mitad.filter((i) => room[i] > 0 && !bajoMueble.has(i)));
     const enPasillo = shuffled(
       mitad.filter(
         (i) =>

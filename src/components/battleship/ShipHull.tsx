@@ -259,7 +259,7 @@ export default function ShipSprite({ kind, size, horizontal, tone }: Props) {
       }
     >
       <g transform={giro}>
-        {/* Estela: espuma alrededor del casco y una ola tras la popa. */}
+        {/* Estela: espuma alrededor del casco. */}
         {c.wake > 0 && (
           <>
             <path
@@ -268,13 +268,6 @@ export default function ShipSprite({ kind, size, horizontal, tone }: Props) {
               stroke="white"
               strokeOpacity={c.wake}
               strokeWidth="1.6"
-            />
-            <path
-              d={`M${Math.min(L * 0.15, 6)},1 Q-1.5,5 ${Math.min(L * 0.15, 6)},9`}
-              fill="none"
-              stroke="white"
-              strokeOpacity={c.wake * 0.7}
-              strokeWidth="0.6"
             />
           </>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { GiFire } from "react-icons/gi";
 import ShipSprite, {
   HullDefs,
   type HullTone,
@@ -131,12 +132,12 @@ export default function Board({
               que se siga viendo el casco. */}
           {(mark === "hit" || mark === "sunk") && (
             <span className="animate-splash pointer-events-none absolute inset-0 z-20 grid place-items-center">
-              <span
+              <GiFire
                 className={[
-                  "rounded-full bg-radial from-yellow-100 via-orange-500 to-red-600/0",
+                  "drop-shadow-[0_0_6px_rgba(251,146,60,0.9)]",
                   seg?.tone === "sunk"
-                    ? "size-1/2 opacity-80"
-                    : "size-[85%] animate-pulse",
+                    ? "size-1/2 text-orange-500/85"
+                    : "size-[78%] animate-pulse text-orange-400",
                 ].join(" ")}
               />
             </span>

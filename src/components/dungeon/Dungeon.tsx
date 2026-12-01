@@ -116,11 +116,11 @@ const FLOOR: React.CSSProperties[] = [
     backgroundImage: `${NOISE}, linear-gradient(135deg, rgba(255,255,255,0.12), rgba(0,0,0,0.12))`,
     backgroundSize: "160px 160px, 100% 100%",
   },
-  // Sala del cofre: pizarra oscura.
+  // Sala del cofre: mosaico dorado, que es la sala importante.
   {
-    backgroundColor: "#4b4846",
-    backgroundImage: `${NOISE}, radial-gradient(circle at 30% 25%, rgba(255,255,255,0.08), transparent 70%)`,
-    backgroundSize: "160px 160px, 100% 100%",
+    backgroundColor: "#8a6a2c",
+    backgroundImage: `repeating-conic-gradient(from 45deg, rgba(0,0,0,0.18) 0 25%, rgba(255,236,170,0.08) 0 50%), ${NOISE}`,
+    backgroundSize: "50% 50%, 160px 160px",
   },
   // Terracota en damero.
   {
@@ -169,13 +169,13 @@ const floorOf = (floor: number) =>
  * lleva icono: es un rectángulo de tela con su cenefa.
  */
 const FURNITURE: Record<Exclude<FurnitureKind, "rug">, Glyph> = {
-  table: { Icon: GiTable, color: "text-amber-700" },
-  bookshelf: { Icon: GiBookshelf, color: "text-amber-700" },
+  table: { Icon: GiTable, color: "text-[#7a5838]" },
+  bookshelf: { Icon: GiBookshelf, color: "text-[#7a5838]" },
   coffin: { Icon: GiCoffin, color: "text-stone-500" },
   fireplace: { Icon: GiFireplace, color: "text-stone-400" },
   throne: { Icon: GiStoneThrone, color: "text-stone-400" },
-  bed: { Icon: GiBed, color: "text-amber-700" },
-  desk: { Icon: GiDesk, color: "text-amber-700" },
+  bed: { Icon: GiBed, color: "text-[#7a5838]" },
+  desk: { Icon: GiDesk, color: "text-[#7a5838]" },
   anvil: { Icon: GiAnvil, color: "text-stone-500" },
   tomb: { Icon: GiTombstone, color: "text-stone-400" },
 };
@@ -232,7 +232,7 @@ function FurnitureSlice({
           return (
             <Icon
               style={caja}
-              className={`${color} p-[6%] drop-shadow-[0_3px_3px_rgba(0,0,0,0.75)]`}
+              className={`${color} p-[6%] opacity-80 drop-shadow-[0_3px_3px_rgba(0,0,0,0.75)]`}
             />
           );
         })()
@@ -434,8 +434,8 @@ const VIEW_H = 10;
 /** Colores de un borde: muro de piedra, puerta de madera, puerta ya abierta. */
 const BORDE: Record<number, string> = {
   // Bloque de piedra: más grueso y con sombra, que fino parecía un marco.
-  [WALL]:
-    "rounded-[2px] bg-stone-400 shadow-[0_0_0_1px_rgba(28,25,23,0.7),0_2px_4px_rgba(0,0,0,0.7)]",
+  // Sin redondear ni contorno: así los tramos se unen en un muro seguido.
+  [WALL]: "bg-stone-400 shadow-[0_2px_3px_rgba(0,0,0,0.65)]",
   [DOOR]: "bg-amber-500",
   [AJAR]: "bg-amber-900/70",
 };
