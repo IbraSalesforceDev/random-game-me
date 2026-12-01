@@ -103,13 +103,18 @@ function ShareCode({ code }: { code: string }) {
             <LuShare2 className="size-4" /> Compartir
           </Button>
           <Button size="md" variant="secondary" onClick={() => copy(code)}>
-            {copied ? <LuCheck className="size-4 text-emerald-300" /> : <LuCopy className="size-4" />}
+            {copied ? (
+              <LuCheck className="size-4 text-emerald-300" />
+            ) : (
+              <LuCopy className="size-4" />
+            )}
             {copied ? "¡Copiado!" : "Copiar"}
           </Button>
         </div>
       </Panel>
       <p className="animate-rise px-6 text-center text-sm text-foam/60 [animation-delay:80ms]">
-        En cuanto abra el enlace o meta el código, la partida empieza para los dos.
+        En cuanto abra el enlace o meta el código, la partida empieza para los
+        dos.
       </p>
     </div>
   );
@@ -121,7 +126,10 @@ function ShareCode({ code }: { code: string }) {
  */
 function Duel() {
   return (
-    <div className="animate-rise flex items-center justify-center gap-4" aria-hidden>
+    <div
+      className="animate-rise flex items-center justify-center gap-4"
+      aria-hidden
+    >
       <div className="flex flex-col items-center gap-2">
         <span className="grid size-16 place-items-center rounded-full bg-linear-to-b from-emerald-300 to-emerald-500 text-emerald-950 shadow-[0_12px_32px_-12px_rgba(16,185,129,0.8)]">
           <LuUser className="size-7" />
@@ -172,7 +180,9 @@ function ActiveGame({
       return game.yourFleetReady ? (
         <Waiting message="Flota lista. Esperando a que el rival coloque la suya…" />
       ) : (
-        <Placement onConfirm={(ships: Ship[]) => move({ type: "ships", ships })} />
+        <Placement
+          onConfirm={(ships: Ship[]) => move({ type: "ships", ships })}
+        />
       );
     }
     return (
@@ -295,12 +305,17 @@ const OUTCOME: Record<"won" | "lost" | "draw", Outcome> = {
 /** En equipo el resultado es de los dos, así que se cuenta en plural. */
 const TEAM_OUTCOME: Record<"won" | "lost" | "draw", Outcome> = {
   won: { ...OUTCOME.won, title: "¡Lo habéis conseguido!" },
-  lost: { ...OUTCOME.lost, Icon: GiSkullCrossedBones, title: "La mazmorra os ha vencido" },
+  lost: {
+    ...OUTCOME.lost,
+    Icon: GiSkullCrossedBones,
+    title: "La mazmorra os ha vencido",
+  },
   draw: OUTCOME.draw,
 };
 
 export default function GameClient({ code }: { code: string }) {
-  const { view, setView, error, setError, ready, refresh, freeze } = useGame(code);
+  const { view, setView, error, setError, ready, refresh, freeze } =
+    useGame(code);
   const [notice, setNotice] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
 
@@ -369,7 +384,9 @@ export default function GameClient({ code }: { code: string }) {
       }
       setView(final);
     });
-  const outcome = view.outcome ? (view.cooperative ? TEAM_OUTCOME : OUTCOME)[view.outcome] : null;
+  const outcome = view.outcome
+    ? (view.cooperative ? TEAM_OUTCOME : OUTCOME)[view.outcome]
+    : null;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-4 pb-8">
@@ -382,19 +399,26 @@ export default function GameClient({ code }: { code: string }) {
           <LuChevronLeft className="size-5" />
         </Link>
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          {view.game && view.status !== "choosing" && <GameIcon id={view.game} size="sm" />}
+          {view.game && view.status !== "choosing" && (
+            <GameIcon id={view.game} size="sm" />
+          )}
           <span className="truncate font-semibold tracking-tight">
-            {view.status === "choosing" || !view.gameName ? "Piques" : view.gameName}
+            {view.status === "choosing" || !view.gameName
+              ? "Piques"
+              : view.gameName}
           </span>
         </div>
         {view.botLevel ? (
           <Chip>
-            <LuBot className="size-3.5 text-sky-300" /> Bot · {BOT_LABEL[view.botLevel]}
+            <LuBot className="size-3.5 text-sky-300" /> Bot ·{" "}
+            {BOT_LABEL[view.botLevel]}
           </Chip>
         ) : (
           <Chip>
             <span className="text-foam/45">Sala</span>
-            <span className="font-mono font-semibold tracking-wider text-foam">{view.code}</span>
+            <span className="font-mono font-semibold tracking-wider text-foam">
+              {view.code}
+            </span>
           </Chip>
         )}
       </header>
@@ -412,11 +436,19 @@ export default function GameClient({ code }: { code: string }) {
         <GamePicker
           scores={view.scores}
           soloOnly={view.botLevel !== null}
-          onChoose={(id) => guard(async () => setView(await chooseGame(code, id)))}
+          onChoose={(id) =>
+            guard(async () => setView(await chooseGame(code, id)))
+          }
         />
       )}
 
-      {view.status === "playing" && <ActiveGame view={view} move={move} thinking={thinking} />}
+      {view.status === "playing" && (
+        // Anclado arriba en todos los juegos: centrado, el cartel de turno
+        // cambiaba de altura de un juego a otro.
+        <div className="flex flex-1 flex-col pb-6">
+          <ActiveGame view={view} move={move} thinking={thinking} />
+        </div>
+      )}
 
       {view.status === "finished" && outcome && (
         <div className="flex flex-col gap-3">
@@ -425,14 +457,18 @@ export default function GameClient({ code }: { code: string }) {
             <span
               aria-hidden
               className="pointer-events-none absolute inset-x-0 -top-24 h-64"
-              style={{ background: `radial-gradient(closest-side, ${outcome.glow}, transparent)` }}
+              style={{
+                background: `radial-gradient(closest-side, ${outcome.glow}, transparent)`,
+              }}
             />
             <span
               className={`animate-pop relative mx-auto grid size-24 place-items-center rounded-full ring-1 ring-inset ${outcome.tone}`}
             >
               <outcome.Icon className="size-12" />
             </span>
-            <h1 className="relative mt-5 text-3xl font-semibold tracking-tight">{outcome.title}</h1>
+            <h1 className="relative mt-5 text-3xl font-semibold tracking-tight">
+              {outcome.title}
+            </h1>
             <p className="relative mt-1.5 flex items-center justify-center gap-2 text-foam/60">
               {view.game && <GameIcon id={view.game} size="sm" />}
               {view.gameName}
@@ -447,7 +483,9 @@ export default function GameClient({ code }: { code: string }) {
 
           {/* Las dos primeras se quedan en la sala; salir se separa y se avisa. */}
           <Button
-            onClick={() => guard(async () => setView(await requestRematch(code, true)))}
+            onClick={() =>
+              guard(async () => setView(await requestRematch(code, true)))
+            }
             className="animate-rise w-full justify-start px-5 text-left [animation-delay:80ms]"
           >
             <LuRotateCcw className="size-5 shrink-0" />
@@ -460,13 +498,17 @@ export default function GameClient({ code }: { code: string }) {
           </Button>
           <Button
             variant="secondary"
-            onClick={() => guard(async () => setView(await requestRematch(code)))}
+            onClick={() =>
+              guard(async () => setView(await requestRematch(code)))
+            }
             className="animate-rise w-full justify-start px-5 text-left [animation-delay:130ms]"
           >
             <LuLayoutGrid className="size-5 shrink-0 text-foam/70" />
             <span className="flex flex-col">
               Cambiar de juego
-              <span className="text-sm font-medium text-foam/55">Volvéis a elegir</span>
+              <span className="text-sm font-medium text-foam/55">
+                Volvéis a elegir
+              </span>
             </span>
           </Button>
 
@@ -474,7 +516,9 @@ export default function GameClient({ code }: { code: string }) {
             href="/"
             className="mt-1 py-3 text-center text-sm text-foam/60 underline decoration-foam/20 underline-offset-4 transition hover:text-foam/70"
           >
-            {view.botLevel ? "Volver al inicio" : `Salir de la sala ${view.code}`}
+            {view.botLevel
+              ? "Volver al inicio"
+              : `Salir de la sala ${view.code}`}
           </Link>
         </div>
       )}

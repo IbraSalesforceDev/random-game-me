@@ -218,7 +218,10 @@ export default function Domino({
           ) : mustPass ? (
             "No puedes colocar — pasa"
           ) : (
-            "Tu turno"
+            <>
+              <TileGlyph />
+              Tu turno
+            </>
           )
         ) : (
           <>
@@ -262,33 +265,37 @@ export default function Domino({
         rival={{ token: <TileGlyph />, extra: `${game.rivalTiles} fichas` }}
       />
 
+      {/* Pozo, tus puntos y las puntas en una sola fila: las puntas, siempre a
+          la vista, porque es lo único que hace falta para saber qué te vale. */}
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         <Chip>
           Pozo <b className="tabular-nums text-foam">{game.poolCount}</b>
         </Chip>
         <Chip>
-          Tus puntos <b className="tabular-nums text-foam">{game.yourPips}</b>
+          Puntos <b className="tabular-nums text-foam">{game.yourPips}</b>
         </Chip>
+        {game.ends && (
+          <Chip className="text-foam/75">
+            Puntas
+            <b className="grid min-w-5 place-items-center rounded-md bg-white/10 px-1 tabular-nums text-foam">
+              {game.ends[0]}
+            </b>
+            <b className="grid min-w-5 place-items-center rounded-md bg-white/10 px-1 tabular-nums text-foam">
+              {game.ends[1]}
+            </b>
+          </Chip>
+        )}
       </div>
-
-      {/* Las puntas, siempre a la vista: es lo único que necesitas para saber
-          qué te vale, y antes había que ir a buscarlas a la cadena. */}
-      {game.ends && (
-        <div className="flex items-center justify-center gap-2 text-sm">
-          <span className="text-foam/55">Puntas</span>
-          <span className="min-w-9 rounded-lg bg-white/[0.07] px-2.5 py-1 text-center font-bold tabular-nums ring-1 ring-inset ring-white/15">
-            {game.ends[0]}
-          </span>
-          <span className="text-foam/35">y</span>
-          <span className="min-w-9 rounded-lg bg-white/[0.07] px-2.5 py-1 text-center font-bold tabular-nums ring-1 ring-inset ring-white/15">
-            {game.ends[1]}
-          </span>
-        </div>
-      )}
 
       <div
         ref={chainRef}
-        className="min-h-[3.25rem] rounded-2xl bg-radial-[at_50%_0%] from-emerald-800/45 to-emerald-950/60 p-2.5 ring-1 ring-inset ring-emerald-300/15 shadow-[inset_0_2px_16px_rgba(0,0,0,0.45)]"
+        // Fieltro: el degradado verde y el mismo grano de la mazmorra encima.
+        style={{
+          backgroundImage:
+            "url('/noise.svg'), radial-gradient(ellipse at 50% 0%, rgb(6 95 70 / 0.5), rgb(2 44 34 / 0.65))",
+          backgroundSize: "160px 160px, 100% 100%",
+        }}
+        className="min-h-[4.75rem] flex flex-col justify-center rounded-2xl p-2.5 ring-1 ring-inset ring-emerald-300/15 shadow-[inset_0_2px_16px_rgba(0,0,0,0.45)]"
       >
         {game.chain.length === 0 ? (
           <p className="py-3 text-center text-sm text-foam/40">
@@ -301,6 +308,8 @@ export default function Domino({
                 key={fila.desde}
                 className={[
                   "flex gap-1",
+                  // Con una o dos fichas la mesa no se queda con todo a un lado.
+                  game.chain.length < 3 ? "justify-center" : "",
                   r % 2 === 1 ? "flex-row-reverse" : "",
                 ].join(" ")}
               >
@@ -358,7 +367,7 @@ export default function Domino({
 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold text-foam/70">Tus fichas</h2>
-        <div className="flex flex-wrap justify-center gap-1.5">
+        <div className="flex min-h-[5rem] flex-wrap items-end justify-center gap-1.5">
           {game.yourHand.map((tile, i) => {
             const opciones = playable ? endsFor(tile) : [];
             const elegida = selected !== null && sameTile(selected, tile);
@@ -377,7 +386,7 @@ export default function Domino({
                   // más tenue: apagarlo del todo lo dejaba gris y como roto.
                   "rounded-md transition duration-200",
                   playable && opciones.length === 0
-                    ? "opacity-70"
+                    ? "opacity-85"
                     : playable
                       ? "-translate-y-1.5"
                       : "",

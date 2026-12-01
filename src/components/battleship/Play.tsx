@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LuCrosshair } from "react-icons/lu";
 import Board, { type CellMark } from "@/components/battleship/Board";
 import Thinking from "@/components/Thinking";
 import { buttonClass } from "@/components/ui";
@@ -70,24 +71,28 @@ function ownMarks(game: BattleshipView): Record<string, CellMark> {
 
 function FleetStatus({ sunkIds, title }: { sunkIds: string[]; title: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-[0.7rem]">
-      <span className="text-foam/50">{title}</span>
-      {FLEET.map((kind) => {
-        const sunk = sunkIds.includes(kind.id);
-        return (
-          <span
-            key={kind.id}
-            className={[
-              "rounded-full px-2 py-0.5 ring-1 ring-inset",
-              sunk
-                ? "bg-sunk/60 text-foam/50 line-through ring-sunk"
-                : "bg-white/[0.05] text-foam/80 ring-white/10",
-            ].join(" ")}
-          >
-            {kind.name}
-          </span>
-        );
-      })}
+    <div className="flex flex-col gap-1 text-[0.65rem]">
+      <span className="text-xs font-semibold tracking-wider text-foam/60 uppercase">
+        {title}
+      </span>
+      <div className="flex justify-between gap-1">
+        {FLEET.map((kind) => {
+          const sunk = sunkIds.includes(kind.id);
+          return (
+            <span
+              key={kind.id}
+              className={[
+                "rounded-full px-1.5 py-0.5 whitespace-nowrap ring-1 ring-inset",
+                sunk
+                  ? "bg-sunk/60 text-foam/50 line-through ring-sunk"
+                  : "bg-white/[0.05] text-foam/80 ring-white/10",
+              ].join(" ")}
+            >
+              {kind.name}
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -157,7 +162,13 @@ export default function Play({ view, game, onFire, thinking }: Props) {
     <div className="flex flex-col gap-3">
       <TurnBanner yourTurn={view.yourTurn}>
         {view.yourTurn ? (
-          "Tu turno — ¡dispara!"
+          <>
+            <LuCrosshair
+              className="size-5 shrink-0 text-emerald-300"
+              aria-hidden
+            />
+            Tu turno — ¡dispara!
+          </>
         ) : (
           <>
             Turno del rival
@@ -243,21 +254,28 @@ export default function Play({ view, game, onFire, thinking }: Props) {
           />
           <FleetStatus
             sunkIds={game.opponentSunk.map((s) => s.id)}
-            title="Su flota:"
+            title="Su flota"
           />
-          <button
-            type="button"
-            onClick={shoot}
-            disabled={!target || !view.yourTurn || firing}
-            // Rojo sólo con casilla elegida: sin objetivo es un botón apagado.
-            className={buttonClass(target ? "danger" : "secondary", "lg")}
-          >
-            {target
-              ? `¡Fuego a ${coordLabel(target.x, target.y)}!`
-              : view.yourTurn
-                ? "Toca una casilla del tablero rival"
+          {target ? (
+            <button
+              type="button"
+              onClick={shoot}
+              disabled={!view.yourTurn || firing}
+              className={buttonClass("danger", "lg")}
+            >
+              <LuCrosshair className="size-5" aria-hidden />
+              ¡Fuego a {coordLabel(target.x, target.y)}!
+            </button>
+          ) : (
+            // Sin objetivo no hay botón que pulsar: una pista del mismo alto,
+            // para que el tablero no salte al elegir casilla.
+            <p className="flex min-h-[3.75rem] items-center justify-center gap-2 rounded-2xl border border-dashed border-white/15 px-4 text-center text-sm font-medium text-foam/60">
+              <LuCrosshair className="size-4 shrink-0" aria-hidden />
+              {view.yourTurn
+                ? "Toca una casilla del tablero rival para apuntar"
                 : "Espera tu turno"}
-          </button>
+            </p>
+          )}
           {lastShot && (
             <p className="text-center text-xs text-foam/60">
               Tu último disparo: {coordLabel(lastShot.x, lastShot.y)} →{" "}
@@ -275,7 +293,7 @@ export default function Play({ view, game, onFire, thinking }: Props) {
                 : null
             }
           />
-          <FleetStatus sunkIds={game.yourSunk} title="Tus barcos:" />
+          <FleetStatus sunkIds={game.yourSunk} title="Tus barcos" />
         </section>
       )}
     </div>
