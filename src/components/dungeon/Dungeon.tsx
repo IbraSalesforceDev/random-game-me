@@ -152,18 +152,18 @@ const FLOOR: React.CSSProperties[] = [
  */
 const CORRIDOR: React.CSSProperties[] = [
   {
-    backgroundColor: "#737a84",
+    backgroundColor: "#5c626b",
     backgroundImage: `${NOISE}`,
     backgroundSize: "160px 160px",
   },
   {
-    backgroundColor: "#6e7580",
+    backgroundColor: "#585e67",
     backgroundImage: `linear-gradient(rgba(0,0,0,0.22) 1px, transparent 1px), ${NOISE}`,
     backgroundSize: "100% 50%, 160px 160px",
     backgroundPosition: "0 50%, 0 0",
   },
   {
-    backgroundColor: "#78808a",
+    backgroundColor: "#60666f",
     backgroundImage: `linear-gradient(90deg, rgba(0,0,0,0.22) 1px, transparent 1px), ${NOISE}`,
     backgroundSize: "50% 100%, 160px 160px",
     backgroundPosition: "50% 0, 0 0",
@@ -412,7 +412,8 @@ const VIEW_H = 10;
 const BORDE: Record<number, string> = {
   // Bloque de piedra: más grueso y con sombra, que fino parecía un marco.
   // Sin redondear ni contorno: así los tramos se unen en un muro seguido.
-  [WALL]: "bg-stone-400 shadow-[0_2px_3px_rgba(0,0,0,0.65)]",
+  [WALL]:
+    "bg-linear-to-b from-stone-300 to-stone-500 shadow-[0_0_0_1px_rgba(28,25,23,0.55),0_3px_5px_rgba(0,0,0,0.6)]",
   [DOOR]: "bg-amber-500 shadow-[0_0_0_1px_rgba(28,20,13,0.8)]",
   [AJAR]: "bg-amber-900/70",
 };
@@ -661,17 +662,22 @@ export default function Dungeon({
                           )
                         );
                       })()}
+                    {/* Peana: un disco oscuro con sombra separa la ficha del
+                        suelo dibujado, sea del color que sea. */}
+                    {dibujo && (
+                      <span className="pointer-events-none absolute inset-[9%] rounded-full bg-black/35 shadow-[0_2px_4px_rgba(0,0,0,0.5)]" />
+                    )}
                     {dibujo && (
                       <dibujo.Icon
                         className={[
-                          "size-[80%]",
+                          "relative size-[72%] drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]",
                           dibujo.color,
                           cell.lit ? "" : "opacity-70",
                         ].join(" ")}
                       />
                     )}
                     {cell.monster && (
-                      <span className="absolute right-0 bottom-0 rounded-tl bg-stone-950/85 px-[2px] text-[0.5rem] leading-tight font-bold text-foam tabular-nums">
+                      <span className="absolute right-[3px] bottom-[3px] rounded-[3px] bg-stone-950/90 px-[2px] text-[0.5rem] leading-tight font-bold text-foam tabular-nums">
                         {cell.monster.hp}
                       </span>
                     )}
@@ -695,8 +701,8 @@ export default function Dungeon({
                       <span
                         data-edge={este}
                         className={[
-                          "pointer-events-none absolute top-0 z-10 w-[5px]",
-                          girado ? "-left-[2.5px]" : "-right-[2.5px]",
+                          "pointer-events-none absolute top-0 z-10 w-[7px]",
+                          girado ? "-left-[3.5px]" : "-right-[3.5px]",
                           // Una puerta abierta deja sólo el quicio. Una única clase
                           // de alto: dos se pisarían según el orden del CSS.
                           este === AJAR ? "h-1/4" : "h-full",
@@ -708,8 +714,8 @@ export default function Dungeon({
                       <span
                         data-edge={sur}
                         className={[
-                          "pointer-events-none absolute left-0 z-10 h-[5px]",
-                          girado ? "-top-[2.5px]" : "-bottom-[2.5px]",
+                          "pointer-events-none absolute left-0 z-10 h-[7px]",
+                          girado ? "-top-[3.5px]" : "-bottom-[3.5px]",
                           sur === AJAR ? "w-1/4" : "w-full",
                           BORDE[sur],
                         ].join(" ")}
@@ -727,7 +733,7 @@ export default function Dungeon({
                 className="absolute transition-all duration-500 ease-out"
                 style={{ ...lugar(game.you.pos), ...tam }}
               >
-                <div className="absolute top-1/2 left-1/2 size-[700%] -translate-1/2 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.24)_0%,rgba(251,191,36,0.08)_40%,transparent_68%)]" />
+                <div className="absolute top-1/2 left-1/2 size-[700%] -translate-1/2 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.34)_0%,rgba(251,146,60,0.12)_42%,transparent_68%)]" />
                 <YOU.Icon
                   aria-label="tú"
                   className={`relative size-full p-[8%] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] ${YOU.color}`}
