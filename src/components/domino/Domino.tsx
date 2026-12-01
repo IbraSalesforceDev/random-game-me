@@ -289,7 +289,13 @@ export default function Domino({
 
       <div
         ref={chainRef}
-        className="min-h-[5.5rem] flex flex-col justify-center rounded-2xl bg-radial-[at_50%_0%] from-emerald-800/45 to-emerald-950/60 p-2.5 ring-1 ring-inset ring-emerald-300/15 shadow-[inset_0_2px_16px_rgba(0,0,0,0.45)]"
+        // Fieltro: el degradado verde y el mismo grano de la mazmorra encima.
+        style={{
+          backgroundImage:
+            "url('/noise.svg'), radial-gradient(ellipse at 50% 0%, rgb(6 95 70 / 0.5), rgb(2 44 34 / 0.65))",
+          backgroundSize: "160px 160px, 100% 100%",
+        }}
+        className="min-h-[4.75rem] flex flex-col justify-center rounded-2xl p-2.5 ring-1 ring-inset ring-emerald-300/15 shadow-[inset_0_2px_16px_rgba(0,0,0,0.45)]"
       >
         {game.chain.length === 0 ? (
           <p className="py-3 text-center text-sm text-foam/40">

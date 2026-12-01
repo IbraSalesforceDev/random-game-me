@@ -157,7 +157,7 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
                     ? "bg-sea-500/35"
                     : dark
                       ? "bg-sea-700"
-                      : "bg-slate-300/55",
+                      : "bg-[#9fb4cf]/55",
               ].join(" ")}
             >
               {piece && (

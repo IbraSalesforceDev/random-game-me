@@ -567,13 +567,21 @@ export default function Dungeon({
           return (
             <span
               key={kind}
-              className="flex items-center justify-center gap-1 rounded-xl bg-white/[0.04] px-1 py-1.5 tabular-nums ring-1 ring-inset ring-white/[0.06]"
+              className="flex flex-col items-center gap-0.5 rounded-xl bg-white/[0.04] px-1 py-1.5 tabular-nums ring-1 ring-inset ring-white/[0.06]"
             >
-              <Icon className={`size-5 ${color}`} />
-              <GiHearts className="text-hit/80" />
-              {MONSTER[kind].hp}
-              <GiBroadsword className="text-sky-300/80" />
-              {MONSTER[kind].atk}
+              <span className="flex items-center gap-1">
+                <Icon className={`size-5 ${color}`} />
+                {/* El nombre sin artículo: «el goblin» → «Goblin». */}
+                <span className="font-semibold text-foam/80 capitalize">
+                  {MONSTER[kind].name.split(" ").pop()}
+                </span>
+              </span>
+              <span className="flex items-center gap-1">
+                <GiHearts className="text-hit/80" />
+                {MONSTER[kind].hp}
+                <GiBroadsword className="text-sky-300/80" />
+                {MONSTER[kind].atk}
+              </span>
             </span>
           );
         })}
