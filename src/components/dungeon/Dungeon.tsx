@@ -612,7 +612,7 @@ export default function Dungeon({
             className="relative overflow-hidden"
             style={{
               backgroundImage:
-                "url('/noise.svg'), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)",
+                "url('/noise.svg'), linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.055) 1px, transparent 1px)",
               backgroundSize: `160px 160px, ${cell * 2}px ${Math.round(cell * 1.5)}px, ${cell * 3}px ${Math.round(cell * 1.5)}px`,
               width: W * cell,
               height: H * cell,
