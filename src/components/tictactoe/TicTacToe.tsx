@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Thinking from "@/components/Thinking";
+import PlayersBar from "@/components/PlayersBar";
 import TurnBanner from "@/components/TurnBanner";
 import type { TicTacToeView } from "@/lib/games/tictactoe/module";
 import { cellLabel, CELLS } from "@/lib/games/tictactoe/rules";
@@ -16,13 +17,24 @@ type Props = {
 };
 
 function buzz(pattern: number | number[]) {
-  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.vibrate === "function"
+  ) {
     navigator.vibrate(pattern);
   }
 }
 
 const MARK: Record<Side, string> = { host: "✕", guest: "◯" };
-const MARK_COLOR: Record<Side, string> = { host: "text-amber-300", guest: "text-rose-400" };
+const MARK_COLOR: Record<Side, string> = {
+  host: "text-amber-300",
+  guest: "text-rose-400",
+};
+/** Un halo del mismo color, para que la marca brille sobre la casilla oscura. */
+const MARK_GLOW: Record<Side, string> = {
+  host: "drop-shadow-[0_0_14px_rgba(252,211,77,0.45)]",
+  guest: "drop-shadow-[0_0_14px_rgba(251,113,133,0.45)]",
+};
 
 export default function TicTacToe({ view, game, onMark, thinking }: Props) {
   const you = view.you;
@@ -41,7 +53,9 @@ export default function TicTacToe({ view, game, onMark, thinking }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <TurnBanner yourTurn={view.yourTurn}>
-        <span className={`text-xl leading-none ${MARK_COLOR[view.yourTurn ? you : rival]}`}>
+        <span
+          className={`text-xl leading-none ${MARK_COLOR[view.yourTurn ? you : rival]}`}
+        >
           {MARK[view.yourTurn ? you : rival]}
         </span>
         {view.yourTurn ? (
@@ -66,9 +80,13 @@ export default function TicTacToe({ view, game, onMark, thinking }: Props) {
               aria-label={cellLabel(i)}
               className={[
                 "relative grid aspect-square place-items-center rounded-xl text-5xl font-black transition-colors",
-                owner ? MARK_COLOR[owner] : "text-transparent",
-                winning.has(i) ? "bg-emerald-400/25 ring-2 ring-emerald-300" : "bg-sea-950/70",
-                playable && !owner ? "active:bg-sea-800" : "",
+                owner
+                  ? `${MARK_COLOR[owner]} ${MARK_GLOW[owner]}`
+                  : "text-transparent",
+                winning.has(i)
+                  ? "bg-emerald-400/25 ring-2 ring-emerald-300"
+                  : "bg-ink/70 shadow-[inset_0_2px_10px_rgba(0,0,0,0.55)]",
+                playable && !owner ? "active:bg-white/[0.06]" : "",
               ].join(" ")}
             >
               {owner ? MARK[owner] : "·"}
@@ -82,16 +100,29 @@ export default function TicTacToe({ view, game, onMark, thinking }: Props) {
         })}
       </div>
 
-      <div className="flex items-center justify-center gap-6 text-sm text-foam/60">
-        <span className="flex items-center gap-2">
-          <span className={`text-lg leading-none ${MARK_COLOR[you]}`}>{MARK[you]}</span>
-          Tú
-        </span>
-        <span className="flex items-center gap-2">
-          <span className={`text-lg leading-none ${MARK_COLOR[rival]}`}>{MARK[rival]}</span>
-          Rival
-        </span>
-      </div>
+      <PlayersBar
+        turn={
+          view.status === "playing" ? (view.yourTurn ? "you" : "rival") : null
+        }
+        you={{
+          token: (
+            <span
+              className={`text-lg leading-none font-black ${MARK_COLOR[you]}`}
+            >
+              {MARK[you]}
+            </span>
+          ),
+        }}
+        rival={{
+          token: (
+            <span
+              className={`text-lg leading-none font-black ${MARK_COLOR[rival]}`}
+            >
+              {MARK[rival]}
+            </span>
+          ),
+        }}
+      />
     </div>
   );
 }
