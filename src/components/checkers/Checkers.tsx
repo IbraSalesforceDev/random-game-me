@@ -45,7 +45,7 @@ const PIECE: Record<Side, { fill: string; ring: string; dot: string }> = {
   },
   guest: {
     fill: "bg-radial-[at_35%_30%] from-slate-500 via-slate-800 to-slate-950 text-slate-100",
-    ring: "ring-2 ring-slate-300/80",
+    ring: "ring-1 ring-slate-300/60",
     dot: "bg-slate-950 ring-1 ring-slate-400/70",
   },
 };
@@ -156,8 +156,8 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
                   : movedTo
                     ? "bg-sea-500/35"
                     : dark
-                      ? "bg-sea-900"
-                      : "bg-slate-400/45",
+                      ? "bg-[#0b1d33]"
+                      : "bg-slate-500/60",
               ].join(" ")}
             >
               {piece && (

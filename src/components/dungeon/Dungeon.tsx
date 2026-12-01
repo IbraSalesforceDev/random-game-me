@@ -194,7 +194,7 @@ function Stats({ title, hero }: { title: string; hero: Omit<Hero, "pos"> }) {
         </span>
       </span>
       {/* Experiencia hacia el siguiente nivel; llena del todo en el último. */}
-      <span className="mt-0.5 h-1 overflow-hidden rounded-full bg-black/40">
+      <span className="mt-1 h-1 overflow-hidden rounded-full bg-white/10">
         <span
           className="block h-full rounded-full bg-amber-300 transition-all duration-500"
           style={{
@@ -215,11 +215,11 @@ function Stats({ title, hero }: { title: string; hero: Omit<Hero, "pos"> }) {
  * la mazmorra.
  */
 const VIEW_W = 11;
-const VIEW_H = 12;
+const VIEW_H = 10;
 
 /** Colores de un borde: muro de piedra, puerta de madera, puerta ya abierta. */
 const BORDE: Record<number, string> = {
-  [WALL]: "bg-stone-300",
+  [WALL]: "rounded-full bg-stone-300/85",
   [DOOR]: "bg-amber-500",
   [AJAR]: "bg-amber-900/70",
 };
@@ -334,7 +334,7 @@ export default function Dungeon({
       {coop && (
         <div className="flex items-center gap-3 rounded-2xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08] px-3 py-2">
           <GiTwoCoins className="shrink-0 text-xl text-yellow-400" />
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/40">
+          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
             <div
               className="h-full rounded-full bg-yellow-400 transition-all duration-500"
               style={{
@@ -520,7 +520,7 @@ export default function Dungeon({
             </div>
           </div>
         </div>
-        <div className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_56px_10px_rgba(5,9,19,0.9)]" />
+        <div className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_36px_rgba(5,9,19,0.75)]" />
       </div>
 
       {playable && (

@@ -25,6 +25,12 @@ function buzz(pattern: number | number[]) {
   }
 }
 
+/** Aro de «aquí caería tu ficha», del color de tu ficha. */
+const GHOST: Record<Side, string> = {
+  host: "ring-amber-300/35",
+  guest: "ring-rose-400/35",
+};
+
 /** Fichas con relieve: un brillo arriba a la izquierda y sombra dentro. */
 const DISC: Record<Side, string> = {
   host: "bg-radial-[at_35%_30%] from-amber-200 via-amber-400 to-amber-600 shadow-[inset_0_-3px_6px_rgba(0,0,0,0.3)]",
@@ -100,7 +106,7 @@ export default function Connect4({ view, game, onDrop, thinking }: Props) {
                           entra antes de soltarla en cada columna. */}
                       {!cell && playable && row === landing && (
                         <span
-                          className={`pointer-events-none absolute inset-[22%] rounded-full opacity-35 ${DISC[you]}`}
+                          className={`pointer-events-none absolute inset-[3px] rounded-full ring-2 ${GHOST[you]}`}
                         />
                       )}
                       {/* Aro sobre la última ficha soltada: con el tablero a

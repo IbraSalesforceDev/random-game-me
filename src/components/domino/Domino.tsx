@@ -262,29 +262,27 @@ export default function Domino({
         rival={{ token: <TileGlyph />, extra: `${game.rivalTiles} fichas` }}
       />
 
+      {/* Pozo, tus puntos y las puntas en una sola fila: las puntas, siempre a
+          la vista, porque es lo único que hace falta para saber qué te vale. */}
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         <Chip>
           Pozo <b className="tabular-nums text-foam">{game.poolCount}</b>
         </Chip>
         <Chip>
-          Tus puntos <b className="tabular-nums text-foam">{game.yourPips}</b>
+          Puntos <b className="tabular-nums text-foam">{game.yourPips}</b>
         </Chip>
+        {game.ends && (
+          <Chip className="text-foam/75">
+            Puntas
+            <b className="grid min-w-5 place-items-center rounded-md bg-white/10 px-1 tabular-nums text-foam">
+              {game.ends[0]}
+            </b>
+            <b className="grid min-w-5 place-items-center rounded-md bg-white/10 px-1 tabular-nums text-foam">
+              {game.ends[1]}
+            </b>
+          </Chip>
+        )}
       </div>
-
-      {/* Las puntas, siempre a la vista: es lo único que necesitas para saber
-          qué te vale, y antes había que ir a buscarlas a la cadena. */}
-      {game.ends && (
-        <div className="flex items-center justify-center gap-2 text-sm">
-          <span className="text-foam/55">Puntas</span>
-          <span className="min-w-9 rounded-lg bg-white/[0.07] px-2.5 py-1 text-center font-bold tabular-nums ring-1 ring-inset ring-white/15">
-            {game.ends[0]}
-          </span>
-          <span className="text-foam/35">y</span>
-          <span className="min-w-9 rounded-lg bg-white/[0.07] px-2.5 py-1 text-center font-bold tabular-nums ring-1 ring-inset ring-white/15">
-            {game.ends[1]}
-          </span>
-        </div>
-      )}
 
       <div
         ref={chainRef}
