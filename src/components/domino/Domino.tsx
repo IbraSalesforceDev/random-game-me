@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Thinking from "@/components/Thinking";
+import PlayersBar from "@/components/PlayersBar";
 import TurnBanner from "@/components/TurnBanner";
 import { buttonClass, Chip } from "@/components/ui";
 import type { DominoView } from "@/lib/games/domino/module";
@@ -18,7 +19,10 @@ type Props = {
 };
 
 function buzz(pattern: number | number[]) {
-  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.vibrate === "function"
+  ) {
     navigator.vibrate(pattern);
   }
 }
@@ -44,9 +48,24 @@ function Half({ n }: { n: number }) {
       {Array.from({ length: 9 }, (_, i) => (
         <span
           key={i}
-          className={DOTS[n].includes(i) ? "size-full rounded-full bg-sea-950" : ""}
+          className={
+            DOTS[n].includes(i)
+              ? "size-full rounded-full bg-stone-900 shadow-[inset_0_1px_1px_rgba(0,0,0,0.6)]"
+              : ""
+          }
         />
       ))}
+    </span>
+  );
+}
+
+/** Ficha en miniatura para el marcador de jugadores. */
+function TileGlyph() {
+  return (
+    <span className="flex h-5 w-2.5 flex-col items-center justify-around rounded-[3px] bg-linear-to-b from-white to-stone-300 py-0.5">
+      <span className="size-[3px] rounded-full bg-stone-800" />
+      <span className="h-px w-1.5 bg-stone-400" />
+      <span className="size-[3px] rounded-full bg-stone-800" />
     </span>
   );
 }
@@ -71,7 +90,8 @@ function TileView({
     <span
       aria-label={label}
       className={[
-        "relative flex shrink-0 rounded-md bg-slate-100 shadow-sm",
+        // Marfil con canto: un borde inferior más oscuro hace de grosor de ficha.
+        "relative flex shrink-0 rounded-md bg-linear-to-b from-white to-stone-200 shadow-[0_2px_0_#a8a29e,0_6px_12px_-6px_rgba(0,0,0,0.7)]",
         upright ? "h-[4.4rem] w-[2.2rem] flex-col" : "h-9 w-[4.5rem] flex-row",
         className,
       ].join(" ")}
@@ -79,7 +99,13 @@ function TileView({
       <span className="aspect-square w-full flex-1">
         <Half n={tile[0]} />
       </span>
-      <span className={upright ? "h-px w-full bg-slate-400/70" : "h-full w-px bg-slate-400/70"} />
+      <span
+        className={
+          upright
+            ? "mx-[15%] h-0.5 shrink-0 rounded-full bg-stone-400"
+            : "my-[15%] w-0.5 shrink-0 rounded-full bg-stone-400"
+        }
+      />
       <span className="aspect-square w-full flex-1">
         <Half n={tile[1]} />
       </span>
@@ -90,7 +116,14 @@ function TileView({
   );
 }
 
-export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }: Props) {
+export default function Domino({
+  view,
+  game,
+  onPlay,
+  onDraw,
+  onPass,
+  thinking,
+}: Props) {
   const [selected, setSelected] = useState<Tile | null>(null);
   const [sending, setSending] = useState(false);
   const [perRow, setPerRow] = useState(5);
@@ -125,7 +158,10 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
       // `clientWidth` incluye el relleno de la caja: sin descontarlo salen
       // fichas de más por fila y la cadena se sale por la derecha.
       const css = getComputedStyle(el);
-      const util = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+      const util =
+        el.clientWidth -
+        parseFloat(css.paddingLeft) -
+        parseFloat(css.paddingRight);
       setPerRow(Math.max(2, Math.floor((util + GAP) / (TILE_W + GAP))));
     };
     medir();
@@ -158,7 +194,11 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
   };
 
   const lastIndex =
-    game.lastPlay === null ? -1 : game.lastPlay.end === "left" ? 0 : game.chain.length - 1;
+    game.lastPlay === null
+      ? -1
+      : game.lastPlay.end === "left"
+        ? 0
+        : game.chain.length - 1;
 
   // La cadena se parte en filas y las impares van al revés, que es como se
   // dobla en una mesa. En recto, catorce fichas ocupan más de mil píxeles y en
@@ -206,15 +246,23 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
           key={`robo-${game.lastDrawn.side}-${game.poolCount}`}
           className="animate-alert rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08] px-3 py-2 text-center text-sm text-foam/75"
         >
-          {game.lastDrawn.side === view.you ? "Has robado" : "El rival ha robado"}{" "}
-          {game.lastDrawn.count} {game.lastDrawn.count === 1 ? "ficha" : "fichas"}
+          {game.lastDrawn.side === view.you
+            ? "Has robado"
+            : "El rival ha robado"}{" "}
+          {game.lastDrawn.count}{" "}
+          {game.lastDrawn.count === 1 ? "ficha" : "fichas"}
         </p>
       )}
 
+      <PlayersBar
+        turn={
+          view.status === "playing" ? (view.yourTurn ? "you" : "rival") : null
+        }
+        you={{ token: <TileGlyph />, extra: `${game.yourHand.length} fichas` }}
+        rival={{ token: <TileGlyph />, extra: `${game.rivalTiles} fichas` }}
+      />
+
       <div className="flex flex-wrap items-center justify-center gap-1.5">
-        <Chip>
-          Rival <b className="tabular-nums text-foam">{game.rivalTiles}</b> fichas
-        </Chip>
         <Chip>
           Pozo <b className="tabular-nums text-foam">{game.poolCount}</b>
         </Chip>
@@ -240,7 +288,7 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
 
       <div
         ref={chainRef}
-        className="min-h-[3.25rem] rounded-2xl bg-white/[0.03] p-2 ring-1 ring-inset ring-white/[0.08]"
+        className="min-h-[3.25rem] rounded-2xl bg-radial-[at_50%_0%] from-emerald-800/45 to-emerald-950/60 p-2.5 ring-1 ring-inset ring-emerald-300/15 shadow-[inset_0_2px_16px_rgba(0,0,0,0.45)]"
       >
         {game.chain.length === 0 ? (
           <p className="py-3 text-center text-sm text-foam/40">
@@ -251,7 +299,10 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
             {filas.map((fila, r) => (
               <div
                 key={fila.desde}
-                className={["flex gap-1", r % 2 === 1 ? "flex-row-reverse" : ""].join(" ")}
+                className={[
+                  "flex gap-1",
+                  r % 2 === 1 ? "flex-row-reverse" : "",
+                ].join(" ")}
               >
                 {fila.fichas.map((tile, k) => {
                   const i = fila.desde + k;
@@ -284,7 +335,9 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
           >
             <span className="flex flex-col items-center">
               ◀ Por la izquierda
-              <span className="text-xs font-medium opacity-60">punta {game.ends?.[0]}</span>
+              <span className="text-xs font-medium opacity-60">
+                punta {game.ends?.[0]}
+              </span>
             </span>
           </button>
           <button
@@ -295,7 +348,9 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
           >
             <span className="flex flex-col items-center">
               Por la derecha ▶
-              <span className="text-xs font-medium opacity-60">punta {game.ends?.[1]}</span>
+              <span className="text-xs font-medium opacity-60">
+                punta {game.ends?.[1]}
+              </span>
             </span>
           </button>
         </div>
@@ -318,8 +373,14 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
                 // juega el rival no hay nada que decidir y apagar la mano
                 // entera sólo hace que no puedas ir pensando la jugada.
                 className={[
-                  "rounded-md transition-opacity",
-                  playable && opciones.length === 0 ? "opacity-40" : "",
+                  // Lo que encaja sube un poco; lo demás sigue en marfil, sólo
+                  // más tenue: apagarlo del todo lo dejaba gris y como roto.
+                  "rounded-md transition duration-200",
+                  playable && opciones.length === 0
+                    ? "opacity-70"
+                    : playable
+                      ? "-translate-y-1.5"
+                      : "",
                 ].join(" ")}
               >
                 <TileView
@@ -363,14 +424,17 @@ export default function Domino({ view, game, onPlay, onDraw, onPass, thinking }:
         >
           <span className="flex flex-col items-center">
             Pasar turno
-            <span className="text-sm font-medium opacity-70">Pozo vacío y no encaja nada</span>
+            <span className="text-sm font-medium opacity-70">
+              Pozo vacío y no encaja nada
+            </span>
           </span>
         </button>
       )}
 
       {playable && hasPlay && !selected && (
         <p className="text-center text-xs text-foam/40">
-          Toca una ficha resaltada. Si encaja por las dos puntas, te pregunto por cuál.
+          Toca una ficha resaltada. Si encaja por las dos puntas, te pregunto
+          por cuál.
         </p>
       )}
     </div>

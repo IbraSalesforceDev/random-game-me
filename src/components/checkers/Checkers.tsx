@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Thinking from "@/components/Thinking";
+import PlayersBar from "@/components/PlayersBar";
 import TurnBanner from "@/components/TurnBanner";
 import type { CheckersView } from "@/lib/games/checkers/module";
 import {
@@ -23,7 +24,10 @@ type Props = {
 };
 
 function buzz(pattern: number | number[]) {
-  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.vibrate === "function"
+  ) {
     navigator.vibrate(pattern);
   }
 }
@@ -53,12 +57,16 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
   const [sending, setSending] = useState(false);
 
   const playable = view.yourTurn && view.status === "playing" && !sending;
-  const moves: Move[] = playable ? legalMoves(game.board, you, game.chainFrom) : [];
+  const moves: Move[] = playable
+    ? legalMoves(game.board, you, game.chainFrom)
+    : [];
   const mustCapture = moves.some((m) => m.captured.length > 0);
 
   // Con una cadena en curso la pieza obligada ya viene elegida.
   const active = game.chainFrom ?? selected;
-  const targets = new Map(moves.filter((m) => m.from === active).map((m) => [m.to, m]));
+  const targets = new Map(
+    moves.filter((m) => m.from === active).map((m) => [m.to, m]),
+  );
   const origins = new Set(moves.map((m) => m.from));
 
   const hadTurn = useRef(view.yourTurn);
@@ -88,7 +96,8 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
       return;
     }
     // La cadena obliga a seguir con la misma pieza: no se puede cambiar.
-    if (game.chainFrom === null && origins.has(i)) setSelected(i === selected ? null : i);
+    if (game.chainFrom === null && origins.has(i))
+      setSelected(i === selected ? null : i);
   };
 
   // Cada jugador ve sus piezas abajo, así que el invitado mira el tablero girado.
@@ -103,7 +112,9 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <TurnBanner yourTurn={view.yourTurn}>
-        <span className={`size-4 rounded-full ${PIECE[view.yourTurn ? you : rival].dot}`} />
+        <span
+          className={`size-4 rounded-full ${PIECE[view.yourTurn ? you : rival].dot}`}
+        />
         {view.yourTurn ? (
           game.chainFrom !== null ? (
             "¡Sigue comiendo!"
@@ -146,7 +157,7 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
                     ? "bg-sea-500/35"
                     : dark
                       ? "bg-sea-900"
-                      : "bg-slate-300/20",
+                      : "bg-slate-300/30",
               ].join(" ")}
             >
               {piece && (
@@ -170,7 +181,9 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
                 <span
                   className={[
                     "size-1/3 rounded-full",
-                    targets.get(i)!.captured.length > 0 ? "bg-hit" : "bg-emerald-300/80",
+                    targets.get(i)!.captured.length > 0
+                      ? "bg-hit"
+                      : "bg-emerald-300/80",
                   ].join(" ")}
                 />
               )}
@@ -179,18 +192,27 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
         })}
       </div>
 
-      <div className="flex items-center justify-center gap-5 text-sm text-foam/60">
-        <span className="flex items-center gap-2">
-          <span className={`size-3 rounded-full ${PIECE[you].dot}`} />
-          Tú
-          <span className="tabular-nums opacity-60">({12 - captured.you})</span>
-        </span>
-        <span className="flex items-center gap-2">
-          <span className={`size-3 rounded-full ${PIECE[rival].dot}`} />
-          Rival
-          <span className="tabular-nums opacity-60">({12 - captured.rival})</span>
-        </span>
-      </div>
+      <PlayersBar
+        turn={
+          view.status === "playing" ? (view.yourTurn ? "you" : "rival") : null
+        }
+        you={{
+          token: (
+            <span
+              className={`size-5 rounded-full ${PIECE[you].fill} ${PIECE[you].ring}`}
+            />
+          ),
+          extra: `${12 - captured.you} piezas`,
+        }}
+        rival={{
+          token: (
+            <span
+              className={`size-5 rounded-full ${PIECE[rival].fill} ${PIECE[rival].ring}`}
+            />
+          ),
+          extra: `${12 - captured.rival} piezas`,
+        }}
+      />
 
       {playable && (
         <p className="text-center text-xs text-foam/40">

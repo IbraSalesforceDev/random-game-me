@@ -1,6 +1,10 @@
 "use client";
 
-import { BOARD_SIZE, cellKey, COLUMN_LABELS } from "@/lib/games/battleship/rules";
+import {
+  BOARD_SIZE,
+  cellKey,
+  COLUMN_LABELS,
+} from "@/lib/games/battleship/rules";
 
 export type CellMark =
   | "empty"
@@ -13,11 +17,11 @@ export type CellMark =
   | "halo";
 
 const MARK_CLASS: Record<CellMark, string> = {
-  empty: "bg-sea-800/70",
-  ship: "bg-slate-300",
-  hit: "bg-hit",
-  sunk: "bg-sunk",
-  miss: "bg-sea-950/80",
+  empty: "bg-linear-to-br from-sea-700/70 to-sea-800/80",
+  ship: "bg-linear-to-b from-slate-200 to-slate-400",
+  hit: "bg-linear-to-b from-red-400 to-red-600",
+  sunk: "bg-linear-to-b from-red-900 to-sunk",
+  miss: "bg-linear-to-br from-sea-800/80 to-sea-900",
   preview: "bg-emerald-400/70",
   invalid: "bg-red-500/40",
   // Agua obligatoria alrededor de un barco: no se puede colocar nada aquí.
@@ -65,9 +69,11 @@ export default function Board({
           onClick={() => onCell?.(x, y)}
           aria-label={`${COLUMN_LABELS[x]}${y + 1}`}
           className={[
-            "relative aspect-square rounded-[2px] transition-colors",
+            "relative aspect-square rounded-[3px] transition-colors",
             MARK_CLASS[mark],
-            isSelected ? "ring-2 ring-amber-300 ring-inset z-10" : "",
+            isSelected
+              ? "z-10 ring-2 ring-amber-300 ring-inset shadow-[0_0_14px_rgba(252,211,77,0.6)]"
+              : "",
             !disabled && onCell ? "active:brightness-125" : "",
           ].join(" ")}
         >
@@ -75,7 +81,7 @@ export default function Board({
             <span className="animate-splash absolute inset-0 m-auto size-2/5 rounded-full bg-miss" />
           )}
           {(mark === "hit" || mark === "sunk") && (
-            <span className="animate-splash absolute inset-0 grid place-items-center text-[0.6em] leading-none">
+            <span className="animate-splash absolute inset-0 grid place-items-center text-[0.9em] leading-none font-black text-white drop-shadow">
               {mark === "sunk" ? "☠" : "✕"}
             </span>
           )}
@@ -87,15 +93,18 @@ export default function Board({
     }
   }
 
-  const labelClass = "grid place-items-center text-[0.55rem] font-medium text-foam/45";
+  const labelClass =
+    "grid place-items-center text-[0.65rem] font-medium text-foam/60";
 
   return (
     <div
       className={[
-        "grid gap-[2px] rounded-xl bg-white/[0.03] p-1 ring-1 ring-inset ring-white/[0.08] select-none",
+        "grid gap-[2px] rounded-2xl bg-sea-950/60 p-1.5 ring-1 ring-inset ring-white/10 shadow-[0_24px_48px_-24px_rgba(0,0,0,0.8)] select-none",
         compact ? "text-xs" : "text-base",
       ].join(" ")}
-      style={{ gridTemplateColumns: `1.1rem repeat(${BOARD_SIZE}, minmax(0, 1fr))` }}
+      style={{
+        gridTemplateColumns: `1.1rem repeat(${BOARD_SIZE}, minmax(0, 1fr))`,
+      }}
     >
       <div />
       {COLUMN_LABELS.map((letter) => (
