@@ -3,6 +3,28 @@
 import { useEffect, useRef, useState } from "react";
 import type { IconType } from "react-icons";
 import {
+  GiAnvil,
+  GiBed,
+  GiBookshelf,
+  GiCoffin,
+  GiDesk,
+  GiFireplace,
+  GiStoneThrone,
+  GiTombstone,
+  GiAmphora,
+  GiBarrel,
+  GiBrokenPottery,
+  GiBrokenSkull,
+  GiCandles,
+  GiCobweb,
+  GiFountain,
+  GiGrass,
+  GiMushrooms,
+  GiPlantRoots,
+  GiStonePile,
+  GiTable,
+  GiWoodenChair,
+  GiWoodenCrate,
   GiBroadsword,
   GiCheckedShield,
   GiGoblinHead,
@@ -24,6 +46,8 @@ import Thinking from "@/components/Thinking";
 import TurnBanner from "@/components/TurnBanner";
 import type { DungeonView } from "@/lib/games/dungeon/module";
 import {
+  type Furniture,
+  type FurnitureKind,
   AJAR,
   defOf,
   DOOR,
@@ -78,6 +102,193 @@ const ITEM: Record<Item, Glyph> = {
   haste: { Icon: GiWingfoot, color: "text-cyan-300" },
   ward: { Icon: GiMagicShield, color: "text-violet-300" },
 };
+/**
+ * Suelos: piedra clara en los pasillos y en cada sala un color y un dibujo
+ * propios, como las losetas de un tablero de mazmorra. Tonos apagados para
+ * que monstruos y objetos sigan mandando. Las salas simétricas comparten
+ * suelo, así que los dos jugadores reconocen «la sala roja».
+ */
+const NOISE = "url('/noise.svg')";
+const FLOOR: React.CSSProperties[] = [
+  // Pasillo: losas de piedra clara.
+  {
+    backgroundColor: "#8b929c",
+    backgroundImage: `${NOISE}, linear-gradient(135deg, rgba(255,255,255,0.12), rgba(0,0,0,0.12))`,
+    backgroundSize: "160px 160px, 100% 100%",
+  },
+  // Sala del cofre: mosaico dorado, que es la sala importante.
+  {
+    backgroundColor: "#8a6a2c",
+    backgroundImage: `repeating-conic-gradient(from 45deg, rgba(0,0,0,0.18) 0 25%, rgba(255,236,170,0.08) 0 50%), ${NOISE}`,
+    backgroundSize: "50% 50%, 160px 160px",
+  },
+  // Terracota en damero.
+  {
+    backgroundColor: "#8c4b3e",
+    backgroundImage: `repeating-conic-gradient(rgba(0,0,0,0.16) 0 25%, transparent 0 50%), ${NOISE}`,
+    backgroundSize: "50% 50%, 160px 160px",
+  },
+  // Verde agua.
+  {
+    backgroundColor: "#4e7b78",
+    backgroundImage: `linear-gradient(rgba(0,0,0,0.18) 1px, transparent 1px), ${NOISE}`,
+    backgroundSize: "100% 50%, 160px 160px",
+  },
+  // Musgo agrietado.
+  {
+    backgroundColor: "#677a3a",
+    backgroundImage: `${NOISE}, ${NOISE}, radial-gradient(circle at 70% 60%, rgba(0,0,0,0.18), transparent 60%)`,
+    backgroundSize: "160px 160px, 90px 90px, 100% 100%",
+  },
+  // Ocre en ladrillo.
+  {
+    backgroundColor: "#957636",
+    backgroundImage: `linear-gradient(rgba(0,0,0,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.18) 1px, transparent 1px), ${NOISE}`,
+    backgroundSize: "100% 33.4%, 50% 100%, 160px 160px",
+  },
+  // Lila pizarra en damero.
+  {
+    backgroundColor: "#767a96",
+    backgroundImage: `repeating-conic-gradient(rgba(255,255,255,0.1) 0 25%, transparent 0 50%), ${NOISE}`,
+    backgroundSize: "50% 50%, 160px 160px",
+  },
+  // Óxido.
+  {
+    backgroundColor: "#7a5741",
+    backgroundImage: `${NOISE}, linear-gradient(45deg, rgba(0,0,0,0.12) 25%, transparent 25% 75%, rgba(0,0,0,0.12) 75%)`,
+    backgroundSize: "160px 160px, 50% 50%",
+  },
+];
+/** Índice de suelo: el 0 es pasillo; las salas van del 1 en adelante. */
+const floorOf = (floor: number) =>
+  floor < 0 ? 0 : 1 + (floor % (FLOOR.length - 1));
+
+/**
+ * Muebles: madera cálida o piedra, grandes (dos casillas) y con sombra, para
+ * que se lean como mobiliario y no como algo que se recoge. La alfombra no
+ * lleva icono: es un rectángulo de tela con su cenefa.
+ */
+const FURNITURE: Record<Exclude<FurnitureKind, "rug">, Glyph> = {
+  table: { Icon: GiTable, color: "text-[#7a5838]" },
+  bookshelf: { Icon: GiBookshelf, color: "text-[#7a5838]" },
+  coffin: { Icon: GiCoffin, color: "text-stone-500" },
+  fireplace: { Icon: GiFireplace, color: "text-stone-400" },
+  throne: { Icon: GiStoneThrone, color: "text-stone-400" },
+  bed: { Icon: GiBed, color: "text-[#7a5838]" },
+  desk: { Icon: GiDesk, color: "text-[#7a5838]" },
+  anvil: { Icon: GiAnvil, color: "text-stone-500" },
+  tomb: { Icon: GiTombstone, color: "text-stone-400" },
+};
+
+/** Trozo de mueble que cae en una casilla de la pantalla. */
+function FurnitureSlice({
+  piece,
+  dx,
+  dy,
+  girado,
+  lit,
+}: {
+  piece: Furniture;
+  dx: number;
+  dy: number;
+  girado: boolean;
+  lit: boolean;
+}) {
+  // Con el mapa girado la casilla cae al otro lado del mueble y el dibujo da
+  // la vuelta; el gemelo de la sala simétrica ya viene girado.
+  const sx = girado ? piece.w - 1 - dx : dx;
+  const sy = girado ? piece.h - 1 - dy : dy;
+  const vuelta = girado !== piece.flip;
+  const caja: React.CSSProperties = {
+    position: "absolute",
+    width: `${piece.w * 100}%`,
+    height: `${piece.h * 100}%`,
+    left: `${-sx * 100}%`,
+    top: `${-sy * 100}%`,
+    transform: vuelta ? "rotate(180deg)" : undefined,
+  };
+  return (
+    <span
+      aria-hidden
+      className={`pointer-events-none absolute inset-0 overflow-hidden ${lit ? "" : "opacity-55"}`}
+    >
+      {piece.kind === "rug" ? (
+        <span
+          style={{
+            ...caja,
+            inset: undefined,
+            background:
+              "repeating-linear-gradient(90deg, rgba(0,0,0,0.12) 0 2px, transparent 2px 6px), linear-gradient(#7b2335, #5a1726)",
+            boxShadow:
+              "inset 0 0 0 3px #5a1726, inset 0 0 0 5px rgba(234,179,8,0.55), inset 0 0 0 8px #6b1e2e",
+            borderRadius: "4px",
+            opacity: 0.85,
+            scale: "0.92",
+          }}
+        />
+      ) : (
+        (() => {
+          const { Icon, color } = FURNITURE[piece.kind];
+          return (
+            <Icon
+              style={caja}
+              className={`${color} p-[6%] opacity-80 drop-shadow-[0_3px_3px_rgba(0,0,0,0.75)]`}
+            />
+          );
+        })()
+      )}
+    </span>
+  );
+}
+
+/**
+ * Adornos del suelo: sólo ambientación, no se recogen ni estorban. Salen de la
+ * casilla misma, así que los dos jugadores ven lo mismo sin que el servidor
+ * sepa nada, y sólo en lo descubierto. El peso es cuánto se repite cada uno.
+ */
+const DECOR: { Icon: IconType; weight: number }[] = [
+  { Icon: GiBrokenSkull, weight: 4 },
+  { Icon: GiCobweb, weight: 4 },
+  { Icon: GiGrass, weight: 4 },
+  { Icon: GiMushrooms, weight: 3 },
+  { Icon: GiPlantRoots, weight: 2 },
+  { Icon: GiStonePile, weight: 3 },
+  { Icon: GiBarrel, weight: 2 },
+  { Icon: GiWoodenCrate, weight: 2 },
+  { Icon: GiBrokenPottery, weight: 2 },
+  { Icon: GiAmphora, weight: 1 },
+  { Icon: GiCandles, weight: 2 },
+  { Icon: GiTable, weight: 1 },
+  { Icon: GiWoodenChair, weight: 1 },
+  { Icon: GiFountain, weight: 1 },
+];
+const DECOR_TOTAL = DECOR.reduce((n, d) => n + d.weight, 0);
+/** Dónde va dentro de la casilla: un poco desplazado para que no parezca rejilla. */
+const DECOR_SPOT = [
+  "top-[8%] left-[8%]",
+  "top-[8%] right-[8%]",
+  "bottom-[8%] left-[8%]",
+  "bottom-[8%] right-[8%]",
+];
+
+/** Adorno de una casilla, o nada (casi nueve de cada diez van limpias). */
+function decorFor(i: number) {
+  // Mezcla de enteros barata y estable: el mismo índice da siempre lo mismo.
+  let h = Math.imul(i + 0x9e37, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  // `>>> 0` otra vez: el XOR devuelve con signo y un negativo colaba siempre.
+  h = (h ^ (h >>> 16)) >>> 0;
+  if (h % 100 >= 12) return null;
+  let pick = (h >>> 8) % DECOR_TOTAL;
+  const d = DECOR.find((x) => (pick -= x.weight) < 0)!;
+  return {
+    Icon: d.Icon,
+    spot: DECOR_SPOT[(h >>> 4) % 4],
+    flip: (h >>> 6) % 2 === 1,
+  };
+}
+
 const BEAST: Record<MonsterKind, Glyph> = {
   rat: { Icon: GiRat, color: "text-amber-600" },
   goblin: { Icon: GiGoblinHead, color: "text-lime-400" },
@@ -222,7 +433,9 @@ const VIEW_H = 10;
 
 /** Colores de un borde: muro de piedra, puerta de madera, puerta ya abierta. */
 const BORDE: Record<number, string> = {
-  [WALL]: "rounded-full bg-stone-300/90 shadow-[0_0_3px_rgba(0,0,0,0.8)]",
+  // Bloque de piedra: más grueso y con sombra, que fino parecía un marco.
+  // Sin redondear ni contorno: así los tramos se unen en un muro seguido.
+  [WALL]: "bg-stone-400 shadow-[0_2px_3px_rgba(0,0,0,0.65)]",
   [DOOR]: "bg-amber-500",
   [AJAR]: "bg-amber-900/70",
 };
@@ -301,6 +514,17 @@ export default function Dungeon({
     return { left: `${(x * 100) / W}%`, top: `${(y * 100) / H}%` };
   };
   const tam = { width: `${100 / W}%`, height: `${100 / H}%` };
+
+  // Qué trozo de qué mueble cae en cada casilla.
+  const muebles = new Map<
+    number,
+    { piece: Furniture; dx: number; dy: number }
+  >();
+  for (const piece of game.furniture ?? []) {
+    for (let dy = 0; dy < piece.h; dy++)
+      for (let dx = 0; dx < piece.w; dx++)
+        muebles.set(piece.cell + dy * W + dx, { piece, dx, dy });
+  }
 
   const last = game.last;
   const coop = game.coop;
@@ -419,20 +643,47 @@ export default function Dungeon({
                     data-k={cell.known ? "floor" : "unknown"}
                     className={[
                       "relative grid aspect-square place-items-center transition-colors duration-300",
-                      // Una sola clase de fondo, que en Tailwind dos se pisan.
-                      // Lo no descubierto lleva una trama de roca muy tenue: negro
-                      // liso parecía un mapa vacío en vez de una mazmorra a oscuras.
-                      !cell.known
-                        ? ""
-                        : cell.lit
-                          ? "bg-linear-to-br from-slate-500 to-slate-600"
-                          : "bg-slate-800",
                       // Juntas de baldosa, sólo en lo que se conoce.
                       cell.known
-                        ? "shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.45)]"
+                        ? "shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.5)]"
                         : "",
                     ].join(" ")}
+                    style={cell.known ? FLOOR[floorOf(cell.floor)] : undefined}
                   >
+                    {/* Fuera de tu luz el suelo se apaga, sea de la sala que sea. */}
+                    {cell.known && !cell.lit && (
+                      <span className="pointer-events-none absolute inset-0 bg-ink/45" />
+                    )}
+                    {cell.known && muebles.has(i) && (
+                      <FurnitureSlice
+                        {...muebles.get(i)!}
+                        girado={girado}
+                        lit={cell.lit}
+                      />
+                    )}
+                    {/* Adorno: pequeño, sin color y medio transparente, para
+                        que nunca se confunda con algo que se puede coger. */}
+                    {cell.known &&
+                      !dibujo &&
+                      !muebles.has(i) &&
+                      i !== game.you.pos &&
+                      i !== game.rival.pos &&
+                      (() => {
+                        const deco = decorFor(i);
+                        return (
+                          deco && (
+                            <deco.Icon
+                              aria-hidden
+                              className={[
+                                "pointer-events-none absolute size-[55%] text-stone-300",
+                                deco.spot,
+                                deco.flip ? "-scale-x-100" : "",
+                                cell.lit ? "opacity-20" : "opacity-10",
+                              ].join(" ")}
+                            />
+                          )
+                        );
+                      })()}
                     {dibujo && (
                       <dibujo.Icon
                         className={[
@@ -467,8 +718,8 @@ export default function Dungeon({
                       <span
                         data-edge={este}
                         className={[
-                          "pointer-events-none absolute top-0 z-10 w-[3px]",
-                          girado ? "-left-[1.5px]" : "-right-[1.5px]",
+                          "pointer-events-none absolute top-0 z-10 w-[5px]",
+                          girado ? "-left-[2.5px]" : "-right-[2.5px]",
                           // Una puerta abierta deja sólo el quicio. Una única clase
                           // de alto: dos se pisarían según el orden del CSS.
                           este === AJAR ? "h-1/4" : "h-full",
@@ -480,8 +731,8 @@ export default function Dungeon({
                       <span
                         data-edge={sur}
                         className={[
-                          "pointer-events-none absolute left-0 z-10 h-[3px]",
-                          girado ? "-top-[1.5px]" : "-bottom-[1.5px]",
+                          "pointer-events-none absolute left-0 z-10 h-[5px]",
+                          girado ? "-top-[2.5px]" : "-bottom-[2.5px]",
                           sur === AJAR ? "w-1/4" : "w-full",
                           BORDE[sur],
                         ].join(" ")}

@@ -26,11 +26,25 @@ export type MonsterKind = "rat" | "goblin" | "skeleton" | "orc";
 /** `awake` sólo cuenta en cooperativo: un monstruo que os ha visto ya no se queda quieto. */
 export type Monster = { kind: MonsterKind; hp: number; awake?: boolean };
 /** `haste` y `ward` son potenciadores temporales; el resto, permanente o botín. */
-export type Item = "gold" | "potion" | "sword" | "shield" | "chest" | "haste" | "ward";
+export type Item =
+  | "gold"
+  | "potion"
+  | "sword"
+  | "shield"
+  | "chest"
+  | "haste"
+  | "ward";
 
 export const MONSTER: Record<
   MonsterKind,
-  { hp: number; atk: number; gold: number; name: string; speed: number; xp: number }
+  {
+    hp: number;
+    atk: number;
+    gold: number;
+    name: string;
+    speed: number;
+    xp: number;
+  }
 > = {
   // `speed` son los pasos que da al perseguir, en cooperativo: lo pequeño corre.
   // `xp` es la experiencia que deja al caer: cuanto más duro, más enseña.
@@ -47,7 +61,13 @@ export const MONSTER: Record<
  * Entre los dos jugadores hay unos 34 puntos en el mapa, así que el nivel 4
  * es para quien de verdad se ha dedicado a pelear.
  */
-export const LEVELS: { xp: number; perk: string; atk?: number; def?: number; hp?: number }[] = [
+export const LEVELS: {
+  xp: number;
+  perk: string;
+  atk?: number;
+  def?: number;
+  hp?: number;
+}[] = [
   { xp: 0, perk: "" },
   { xp: 3, perk: "+1 de ataque", atk: 1 },
   { xp: 7, perk: "+3 de vida máxima", hp: 3 },
@@ -82,8 +102,10 @@ export type Hero = {
   maxHp: number;
 };
 
-export const stepsOf = (h: Pick<Hero, "haste">) => REACH + (h.haste > 0 ? HASTE_STEPS : 0);
-export const defOf = (h: Pick<Hero, "def" | "ward">) => h.def + (h.ward > 0 ? WARD_DEF : 0);
+export const stepsOf = (h: Pick<Hero, "haste">) =>
+  REACH + (h.haste > 0 ? HASTE_STEPS : 0);
+export const defOf = (h: Pick<Hero, "def" | "ward">) =>
+  h.def + (h.ward > 0 ? WARD_DEF : 0);
 
 /** Lo que hay en el borde entre dos casillas. */
 export const OPEN = 0;
@@ -102,7 +124,59 @@ export type Edges = { east: number[]; south: number[] };
 export type Board = Edges & {
   items: (Item | null)[];
   monsters: (Monster | null)[];
+  /**
+   * Sala de cada casilla (−1 es pasillo), sólo para pintar el suelo de cada
+   * una distinto. Las salas simétricas comparten número módulo 100. Opcional:
+   * las partidas empezadas antes no lo tienen y se ven todo pasillo.
+   */
+  room?: number[];
+  /** Muebles de adorno; no estorban. Opcional por las partidas viejas. */
+  furniture?: Furniture[];
 };
+
+export type FurnitureKind =
+  | "table"
+  | "bookshelf"
+  | "coffin"
+  | "fireplace"
+  | "throne"
+  | "bed"
+  | "desk"
+  | "anvil"
+  | "tomb"
+  | "rug";
+
+/**
+ * Un mueble: ocupa un rectángulo de casillas a partir de `cell` (arriba a la
+ * izquierda). `flip` es el gemelo de la sala simétrica, que va girado. Sólo
+ * se pinta: se puede pasar por encima y dejar cosas en él.
+ */
+export type Furniture = {
+  cell: number;
+  kind: FurnitureKind;
+  w: number;
+  h: number;
+  flip: boolean;
+};
+
+const MUEBLES: FurnitureKind[] = [
+  "table",
+  "bookshelf",
+  "coffin",
+  "fireplace",
+  "throne",
+  "bed",
+  "desk",
+  "anvil",
+  "tomb",
+];
+/** Los que van contra la pared de arriba de la sala. */
+const CONTRA_LA_PARED = new Set<FurnitureKind>([
+  "bookshelf",
+  "fireplace",
+  "throne",
+  "bed",
+]);
 
 export const START: Record<Side, number> = {
   host: (H - 1) * W,
@@ -177,13 +251,20 @@ export function flood(
 
 /** Casillas que alumbra la antorcha: la luz dobla esquinas, pero no cruza muros ni puertas cerradas. */
 export function lit(e: Edges, from: number): number[] {
-  return Object.keys(flood(from, (a, b) => passable(edgeOf(e, a, b)), SIGHT)).map(Number);
+  return Object.keys(
+    flood(from, (a, b) => passable(edgeOf(e, a, b)), SIGHT),
+  ).map(Number);
 }
 
 /** Camino hasta `to`, sin incluir la casilla de salida. */
 export function pathTo(reach: Reach, to: number): number[] {
   const path: number[] = [];
-  for (let cur = to; reach[cur] && reach[cur].prev !== -1; cur = reach[cur].prev) path.unshift(cur);
+  for (
+    let cur = to;
+    reach[cur] && reach[cur].prev !== -1;
+    cur = reach[cur].prev
+  )
+    path.unshift(cur);
   return path;
 }
 
@@ -196,7 +277,8 @@ function shuffled<T>(xs: T[]): T[] {
   return out;
 }
 
-const rand = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
+const rand = (a: number, b: number) =>
+  a + Math.floor(Math.random() * (b - a + 1));
 const mirror = (i: number) => CELLS - 1 - i;
 
 /**
@@ -224,6 +306,7 @@ export function generate(): Board {
     }
 
     let salas = 0;
+    const rects: { x0: number; y0: number; w: number; h: number }[] = [];
     for (let k = 0; k < 120 && salas < 6; k++) {
       const w = rand(3, 5);
       const h = rand(3, 4);
@@ -241,6 +324,7 @@ export function generate(): Board {
       }
       if (!cabe) continue;
       salas++;
+      rects.push({ x0, y0, w, h });
       for (let y = y0; y < y0 + h; y++) {
         for (let x = x0; x < x0 + w; x++) {
           room[y * W + x] = salas;
@@ -249,6 +333,34 @@ export function generate(): Board {
       }
     }
     if (salas < 5) continue;
+
+    // Un mueble por sala, y una alfombra en las grandes. La sala gemela lleva
+    // el mismo, girado, para que la simetría también se vea.
+    const furniture: Furniture[] = [];
+    const tipos = shuffled(MUEBLES);
+    const pon = (cell: number, kind: FurnitureKind, w: number, h: number) => {
+      furniture.push({ cell, kind, w, h, flip: false });
+      // Arriba a la izquierda del gemelo: el simétrico de la última casilla.
+      furniture.push({
+        cell: mirror(cell + (h - 1) * W + (w - 1)),
+        kind,
+        w,
+        h,
+        flip: true,
+      });
+    };
+    rects.forEach((r, k) => {
+      const kind = tipos[k % tipos.length];
+      // Muebles de 2×2: a esa medida el dibujo se lee como mueble.
+      const fila = CONTRA_LA_PARED.has(kind) ? r.y0 : r.y0 + rand(0, r.h - 2);
+      const izquierda = rand(0, 1) === 0;
+      pon(fila * W + (izquierda ? r.x0 : r.x0 + r.w - 2), kind, 2, 2);
+      // En las salas anchas, una alfombra al otro lado.
+      if (r.w >= 5) {
+        const ay = r.y0 + rand(0, r.h - 2);
+        pon(ay * W + (izquierda ? r.x0 + r.w - 2 : r.x0), "rug", 2, 2);
+      }
+    });
 
     // Muro en todo borde que separe una sala de lo que no es esa sala.
     const perimetro = new Map<number, [number, number][]>();
@@ -275,16 +387,30 @@ export function generate(): Board {
     }
 
     // Todo tiene que poder alcanzarse abriendo puertas.
-    const alcanzable = flood(START.host, (a, b) => edgeOf(edges, a, b) !== WALL);
+    const alcanzable = flood(
+      START.host,
+      (a, b) => edgeOf(edges, a, b) !== WALL,
+    );
     if (Object.keys(alcanzable).length !== CELLS) continue;
 
     const items = new Array<Item | null>(CELLS).fill(null);
     const monsters = new Array<Monster | null>(CELLS).fill(null);
     const mitad = Array.from({ length: CENTER }, (_, i) => i);
-    const enSala = shuffled(mitad.filter((i) => room[i] > 0));
+    // Nada encima de los muebles (la alfombra sí vale): un objeto sobre una
+    // mesa dibujada costaba de ver y parecía parte del mueble.
+    const bajoMueble = new Set<number>();
+    for (const f of furniture) {
+      if (f.kind === "rug") continue;
+      for (let dy = 0; dy < f.h; dy++)
+        for (let dx = 0; dx < f.w; dx++) bajoMueble.add(f.cell + dy * W + dx);
+    }
+    const enSala = shuffled(mitad.filter((i) => room[i] > 0 && !bajoMueble.has(i)));
     const enPasillo = shuffled(
       mitad.filter(
-        (i) => room[i] === -1 && manhattan(i, START.host) > 3 && manhattan(i, START.guest) > 3,
+        (i) =>
+          room[i] === -1 &&
+          manhattan(i, START.host) > 3 &&
+          manhattan(i, START.guest) > 3,
       ),
     );
 
@@ -292,7 +418,9 @@ export function generate(): Board {
     /** Coge un hueco, de sala o de pasillo según se prefiera, y lo usa junto con su simétrico. */
     const poner = (n: number, dentro: boolean, fn: (i: number) => void) => {
       for (let k = 0; k < n; k++) {
-        const i = (dentro ? enSala.pop() ?? enPasillo.pop() : enPasillo.pop() ?? enSala.pop());
+        const i = dentro
+          ? (enSala.pop() ?? enPasillo.pop())
+          : (enPasillo.pop() ?? enSala.pop());
         if (i === undefined) {
           falta = true;
           return;
@@ -324,7 +452,7 @@ export function generate(): Board {
     monsters[CENTER - 1] = { kind: "skeleton", hp: MONSTER.skeleton.hp };
     monsters[CENTER + 1] = { kind: "skeleton", hp: MONSTER.skeleton.hp };
 
-    return { east, south, items, monsters };
+    return { east, south, items, monsters, room, furniture };
   }
   throw new Error("No se pudo generar la mazmorra");
 }

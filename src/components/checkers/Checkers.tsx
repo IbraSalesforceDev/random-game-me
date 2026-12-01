@@ -131,7 +131,7 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
         )}
       </TurnBanner>
 
-      <div className="grid grid-cols-8 gap-0 overflow-hidden rounded-2xl ring-1 ring-white/15 shadow-[0_24px_48px_-24px_rgba(0,0,0,0.8)]">
+      <div className="grid grid-cols-8 gap-0 overflow-hidden rounded-2xl border-[5px] border-[#0a1626] ring-1 ring-white/15 shadow-[0_24px_48px_-24px_rgba(0,0,0,0.8)]">
         {cells.map((i) => {
           const piece = game.board[i];
           const dark = isPlayable(i);
@@ -157,7 +157,7 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
                     ? "bg-sea-500/35"
                     : dark
                       ? "bg-sea-700"
-                      : "bg-[#9fb4cf]/55",
+                      : "bg-linear-to-br from-[#b4c6dd]/65 to-[#8ea3bf]/55",
               ].join(" ")}
             >
               {piece && (

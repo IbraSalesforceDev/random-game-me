@@ -1,4 +1,5 @@
 import {
+  type Furniture,
   type Board,
   DOOR,
   edgeOf,
@@ -37,7 +38,12 @@ export type LastTurn = {
   bumped: boolean;
   /** Abrió una puerta y había un monstruo justo detrás. */
   ambush: MonsterKind | null;
-  hit: { what: MonsterKind | "hero"; dmg: number; killed: boolean; at: number } | null;
+  hit: {
+    what: MonsterKind | "hero";
+    dmg: number;
+    killed: boolean;
+    at: number;
+  } | null;
   /** Daño que le devolvieron los monstruos pegados al acabar. */
   hurt: number;
   /** En cooperativo: cada golpe de monstruo de esta ronda, y a quién. */
@@ -66,10 +72,14 @@ export type ViewCell = {
   item: Item | null;
   monster: Monster | null;
   hero: Side | null;
+  /** Suelo: −1 pasillo, si no el estilo de la sala (igual en las simétricas). */
+  floor: number;
 };
 
 export type DungeonView = {
   cells: ViewCell[];
+  /** Muebles de los que has visto alguna casilla. */
+  furniture: Furniture[];
   /** Bordes conocidos, con −1 donde aún no has visto ninguna de las dos casillas. */
   east: number[];
   south: number[];
@@ -91,7 +101,10 @@ export type DungeonView = {
 export const visibleTo = (state: DungeonState, side: Side) =>
   new Set(
     state.coop
-      ? [...lit(state, state.heroes.host.pos), ...lit(state, state.heroes.guest.pos)]
+      ? [
+          ...lit(state, state.heroes.host.pos),
+          ...lit(state, state.heroes.guest.pos),
+        ]
       : lit(state, state.heroes[side].pos),
   );
 
@@ -110,8 +123,10 @@ export function optionsFor(state: DungeonState, side: Side) {
   const pasos = stepsOf(me);
 
   // En equipo los monstruos se mueven, así que sólo se sabe de los alumbrados.
-  const monstruoVisto = (i: number) => Boolean(state.monsters[i]) && (!state.coop || luz.has(i));
-  const libre = (i: number) => !monstruoVisto(i) && !(rivalALaVista && i === rival.pos);
+  const monstruoVisto = (i: number) =>
+    Boolean(state.monsters[i]) && (!state.coop || luz.has(i));
+  const libre = (i: number) =>
+    !monstruoVisto(i) && !(rivalALaVista && i === rival.pos);
 
   const reach = flood(
     me.pos,
@@ -160,15 +175,29 @@ export function viewFor(state: DungeonState, side: Side): DungeonView {
   const { reach, targets } = optionsFor(state, side);
 
   const cells: ViewCell[] = seen.map((visto, i) => {
-    if (!visto) return { known: false, lit: false, item: null, monster: null, hero: null };
+    if (!visto)
+      return {
+        known: false,
+        lit: false,
+        item: null,
+        monster: null,
+        hero: null,
+        floor: -1,
+      };
+    const sala = state.room?.[i] ?? -1;
     const hero =
-      i === state.heroes[side].pos ? side : i === rival.pos && luz.has(i) ? other(side) : null;
+      i === state.heroes[side].pos
+        ? side
+        : i === rival.pos && luz.has(i)
+          ? other(side)
+          : null;
     return {
       known: true,
       lit: luz.has(i),
       item: state.items[i],
       monster: state.coop && !luz.has(i) ? null : state.monsters[i],
       hero,
+      floor: sala === -1 ? -1 : sala % 100,
     };
   });
 
@@ -179,12 +208,26 @@ export function viewFor(state: DungeonState, side: Side): DungeonView {
   // Lo que hizo el rival sólo se cuenta si te afectó o lo viste.
   const last = state.last;
   const contable =
-    last && (state.coop || last.side === side || last.hit?.what === "hero" || luz.has(last.at))
+    last &&
+    (state.coop ||
+      last.side === side ||
+      last.hit?.what === "hero" ||
+      luz.has(last.at))
       ? last
       : null;
 
+  // Un mueble se enseña en cuanto ves una de sus casillas; el dibujo sólo
+  // aparece en las que ya conoces.
+  const furniture = (state.furniture ?? []).filter((f) => {
+    for (let dy = 0; dy < f.h; dy++)
+      for (let dx = 0; dx < f.w; dx++)
+        if (seen[f.cell + dy * W + dx]) return true;
+    return false;
+  });
+
   return {
     cells,
+    furniture,
     east,
     south,
     you: state.heroes[side],

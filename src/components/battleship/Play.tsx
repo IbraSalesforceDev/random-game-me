@@ -248,6 +248,8 @@ export default function Play({ view, game, onFire, thinking }: Props) {
         <section className="flex flex-col gap-2">
           <Board
             marks={marks}
+            // Del rival sólo se conoce la forma de lo ya hundido.
+            ships={game.opponentSunk.map((ship) => ({ ship, tone: "sunk" }))}
             selected={target}
             disabled={!view.yourTurn || firing}
             onCell={(x, y) => !alreadyShot(x, y) && setTarget({ x, y })}
@@ -279,7 +281,15 @@ export default function Play({ view, game, onFire, thinking }: Props) {
           {lastShot && (
             <p className="text-center text-xs text-foam/60">
               Tu último disparo: {coordLabel(lastShot.x, lastShot.y)} →{" "}
-              {lastShot.hit ? "¡tocado!" : "agua"}
+              {!lastShot.hit
+                ? "agua"
+                : game.opponentSunk.some((s) =>
+                      shipCells(s).some(
+                        (c) => c.x === lastShot.x && c.y === lastShot.y,
+                      ),
+                    )
+                  ? "¡hundido!"
+                  : "¡tocado!"}
             </p>
           )}
         </section>
@@ -287,6 +297,10 @@ export default function Play({ view, game, onFire, thinking }: Props) {
         <section className="flex flex-col gap-2">
           <Board
             marks={ownMarks(game)}
+            ships={game.yourShips.map((ship) => ({
+              ship,
+              tone: game.yourSunk.includes(ship.id) ? "sunk" : "normal",
+            }))}
             highlight={
               lastAgainstYou
                 ? { x: lastAgainstYou.x, y: lastAgainstYou.y }
