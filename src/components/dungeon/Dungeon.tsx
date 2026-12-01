@@ -16,13 +16,13 @@ import {
   GiGoblinHead,
   GiHealthPotion,
   GiHearts,
-  GiHoodedAssassin,
+  GiBlackKnightHelm,
   GiLockedChest,
   GiMagicShield,
   GiOrcHead,
   GiRat,
-  GiSkeleton,
-  GiSwordman,
+  GiDeathSkull,
+  GiCrestedHelmet,
   GiTwoCoins,
   GiVisoredHelm,
   GiWingfoot,
@@ -269,12 +269,18 @@ function decorFor(i: number) {
 const BEAST: Record<MonsterKind, Glyph> = {
   rat: { Icon: GiRat, color: "text-amber-600" },
   goblin: { Icon: GiGoblinHead, color: "text-lime-400" },
-  skeleton: { Icon: GiSkeleton, color: "text-slate-200" },
+  skeleton: { Icon: GiDeathSkull, color: "text-slate-200" },
   orc: { Icon: GiOrcHead, color: "text-orange-400" },
 };
 const YOU: Glyph = { Icon: GiVisoredHelm, color: "text-emerald-300" };
-const RIVAL: Glyph = { Icon: GiHoodedAssassin, color: "text-rose-400" };
-const ALLY: Glyph = { Icon: GiSwordman, color: "text-sky-300" };
+const RIVAL: Glyph = { Icon: GiBlackKnightHelm, color: "text-rose-300" };
+const ALLY: Glyph = { Icon: GiCrestedHelmet, color: "text-sky-300" };
+/** Aro del color de cada héroe: la ficha se reconoce aunque el icono sea pequeño. */
+const TOKEN_RING: Record<"you" | "rival" | "ally", string> = {
+  you: "ring-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.55)]",
+  rival: "ring-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.5)]",
+  ally: "ring-sky-300 shadow-[0_0_10px_rgba(125,211,252,0.5)]",
+};
 
 /** Cuenta en una frase lo último que pasó, desde el punto de vista de quien mira. */
 function relato(last: LastTurn, you: Side, coop: boolean): string {
@@ -409,14 +415,30 @@ const VIEW_W = 11;
 const VIEW_H = 10;
 
 /** Colores de un borde: muro de piedra, puerta de madera, puerta ya abierta. */
-const BORDE: Record<number, string> = {
-  // Bloque de piedra: más grueso y con sombra, que fino parecía un marco.
-  // Sin redondear ni contorno: así los tramos se unen en un muro seguido.
-  [WALL]:
-    "bg-linear-to-b from-stone-300 to-stone-500 shadow-[0_0_0_1px_rgba(28,25,23,0.55),0_3px_5px_rgba(0,0,0,0.6)]",
-  [DOOR]: "bg-amber-500 shadow-[0_0_0_1px_rgba(28,20,13,0.8)]",
-  [AJAR]: "bg-amber-900/70",
-};
+/**
+ * Cómo se pinta cada borde. `vertical` es un borde entre dos casillas de la
+ * misma fila (el muro va de arriba abajo).
+ *  - Muro: sillares con su junta de mortero, con luz en una cara y sombra.
+ *  - Puerta: tablones de madera entre dos jambas de piedra.
+ *  - Puerta abierta: sólo queda el quicio de madera.
+ */
+function edgeStyle(kind: number, vertical: boolean): React.CSSProperties {
+  const largo = vertical ? "180deg" : "90deg";
+  const ancho = vertical ? "90deg" : "180deg";
+  const piedra = `repeating-linear-gradient(${largo}, #a8a29e 0 46%, #57534e 46% 50%), linear-gradient(${ancho}, rgba(255,255,255,0.28), rgba(0,0,0,0.3))`;
+  if (kind === WALL)
+    return {
+      background: piedra,
+      backgroundBlendMode: "multiply",
+      boxShadow: "0 3px 5px rgba(0,0,0,0.6)",
+    };
+  if (kind === DOOR)
+    return {
+      background: `linear-gradient(${largo}, #a8a29e 0 14%, transparent 14% 86%, #a8a29e 86%), repeating-linear-gradient(${ancho}, #a8743a 0 2px, #6e4a2c 2px 3px)`,
+      boxShadow: "0 0 0 1px rgba(28,20,13,0.85), 0 3px 5px rgba(0,0,0,0.6)",
+    };
+  return { background: "#6e4a2c", boxShadow: "0 0 0 1px rgba(28,20,13,0.85)" };
+}
 
 export default function Dungeon({
   view,
@@ -587,8 +609,14 @@ export default function Dungeon({
           <div
             // Grano de roca sobre todo el mapa: lo no descubierto se lee como
             // piedra a oscuras, sin la rejilla que lo hacía parecer una tabla.
-            className="relative overflow-hidden bg-[url('/noise.svg')] bg-[length:160px_160px]"
-            style={{ width: W * cell, height: H * cell }}
+            className="relative overflow-hidden"
+            style={{
+              backgroundImage:
+                "url('/noise.svg'), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)",
+              backgroundSize: `160px 160px, ${cell * 2}px ${Math.round(cell * 1.5)}px, ${cell * 3}px ${Math.round(cell * 1.5)}px`,
+              width: W * cell,
+              height: H * cell,
+            }}
           >
             <div
               className="grid"
@@ -665,7 +693,13 @@ export default function Dungeon({
                     {/* Peana: un disco oscuro con sombra separa la ficha del
                         suelo dibujado, sea del color que sea. */}
                     {dibujo && (
-                      <span className="pointer-events-none absolute inset-[9%] rounded-full bg-black/35 shadow-[0_2px_4px_rgba(0,0,0,0.5)]" />
+                      <span
+                        className={[
+                          "pointer-events-none absolute inset-[9%] rounded-full bg-black/40 shadow-[0_2px_4px_rgba(0,0,0,0.5)]",
+                          // Los monstruos llevan aro rojo: peligro a la vista.
+                          cell.monster ? "ring-1 ring-red-400/70" : "",
+                        ].join(" ")}
+                      />
                     )}
                     {dibujo && (
                       <dibujo.Icon
@@ -706,8 +740,8 @@ export default function Dungeon({
                           // Una puerta abierta deja sólo el quicio. Una única clase
                           // de alto: dos se pisarían según el orden del CSS.
                           este === AJAR ? "h-1/4" : "h-full",
-                          BORDE[este],
                         ].join(" ")}
+                        style={edgeStyle(este, true)}
                       />
                     )}
                     {sur > 0 && (
@@ -717,8 +751,8 @@ export default function Dungeon({
                           "pointer-events-none absolute left-0 z-10 h-[7px]",
                           girado ? "-top-[3.5px]" : "-bottom-[3.5px]",
                           sur === AJAR ? "w-1/4" : "w-full",
-                          BORDE[sur],
                         ].join(" ")}
+                        style={edgeStyle(sur, false)}
                       />
                     )}
                   </button>
@@ -734,10 +768,14 @@ export default function Dungeon({
                 style={{ ...lugar(game.you.pos), ...tam }}
               >
                 <div className="absolute top-1/2 left-1/2 size-[700%] -translate-1/2 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.34)_0%,rgba(251,146,60,0.12)_42%,transparent_68%)]" />
-                <YOU.Icon
+                <span
                   aria-label="tú"
-                  className={`relative size-full p-[8%] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] ${YOU.color}`}
-                />
+                  className={`absolute inset-[6%] grid place-items-center rounded-full bg-ink/85 ring-2 ${TOKEN_RING.you}`}
+                >
+                  <YOU.Icon
+                    className={`size-[78%] drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)] ${YOU.color}`}
+                  />
+                </span>
                 {last?.side === view.you && (
                   <span
                     key={game.turnsLeft}
@@ -750,10 +788,14 @@ export default function Dungeon({
                   className="absolute transition-all duration-500 ease-out"
                   style={{ ...lugar(game.rival.pos), ...tam }}
                 >
-                  <OTRO.Icon
+                  <span
                     aria-label={coop ? "compañero" : "rival"}
-                    className={`size-full p-[8%] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] ${OTRO.color}`}
-                  />
+                    className={`absolute inset-[6%] grid place-items-center rounded-full bg-ink/85 ring-2 ${TOKEN_RING[coop ? "ally" : "rival"]}`}
+                  >
+                    <OTRO.Icon
+                      className={`size-[78%] drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)] ${OTRO.color}`}
+                    />
+                  </span>
                   {last && last.side !== view.you && (
                     <span
                       key={`r-${game.turnsLeft}-${game.rival.pos}`}
