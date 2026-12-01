@@ -68,7 +68,8 @@ export default function Connect4({ view, game, onDrop, thinking }: Props) {
         {/* Una columna entera es un botón: en el móvil no hay que afinar. */}
         <div className="grid grid-cols-7 gap-1">
           {Array.from({ length: COLUMNS }, (_, col) => {
-            const full = dropRow(game.grid, col) === -1;
+            const landing = dropRow(game.grid, col);
+            const full = landing === -1;
             return (
               <button
                 key={col}
@@ -95,6 +96,13 @@ export default function Connect4({ view, game, onDrop, thinking }: Props) {
                         isWinning ? "ring-2 ring-foam" : "",
                       ].join(" ")}
                     >
+                      {/* Tu ficha en fantasma donde caería: se ve dónde
+                          entra antes de soltarla en cada columna. */}
+                      {!cell && playable && row === landing && (
+                        <span
+                          className={`pointer-events-none absolute inset-[22%] rounded-full opacity-35 ${DISC[you]}`}
+                        />
+                      )}
                       {/* Aro sobre la última ficha soltada: con el tablero a
                           medias, saber que ha caído una no basta para ver dónde. */}
                       {isLast && !isWinning && (

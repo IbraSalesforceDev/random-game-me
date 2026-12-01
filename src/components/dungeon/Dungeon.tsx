@@ -409,7 +409,7 @@ export default function Dungeon({
                     // Lo no descubierto lleva una trama de roca muy tenue: negro
                     // liso parecía un mapa vacío en vez de una mazmorra a oscuras.
                     !cell.known
-                      ? "bg-[radial-gradient(rgba(148,163,184,0.09)_1px,transparent_1.5px)] bg-[length:8px_8px]"
+                      ? "bg-[radial-gradient(rgba(148,163,184,0.16)_1px,transparent_1.6px)] bg-[length:7px_7px]"
                       : cell.lit
                         ? "bg-slate-600"
                         : "bg-slate-800",

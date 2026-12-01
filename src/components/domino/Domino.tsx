@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Thinking from "@/components/Thinking";
+import PlayersBar from "@/components/PlayersBar";
 import TurnBanner from "@/components/TurnBanner";
 import { buttonClass, Chip } from "@/components/ui";
 import type { DominoView } from "@/lib/games/domino/module";
@@ -58,6 +59,17 @@ function Half({ n }: { n: number }) {
   );
 }
 
+/** Ficha en miniatura para el marcador de jugadores. */
+function TileGlyph() {
+  return (
+    <span className="flex h-5 w-2.5 flex-col items-center justify-around rounded-[3px] bg-linear-to-b from-white to-stone-300 py-0.5">
+      <span className="size-[3px] rounded-full bg-stone-800" />
+      <span className="h-px w-1.5 bg-stone-400" />
+      <span className="size-[3px] rounded-full bg-stone-800" />
+    </span>
+  );
+}
+
 /** Una ficha. En la mano se ve de pie y en la cadena tumbada. */
 function TileView({
   tile,
@@ -89,7 +101,9 @@ function TileView({
       </span>
       <span
         className={
-          upright ? "mx-[18%] h-px bg-stone-400" : "my-[18%] w-px bg-stone-400"
+          upright
+            ? "mx-[15%] h-0.5 shrink-0 rounded-full bg-stone-400"
+            : "my-[15%] w-0.5 shrink-0 rounded-full bg-stone-400"
         }
       />
       <span className="aspect-square w-full flex-1">
@@ -240,11 +254,15 @@ export default function Domino({
         </p>
       )}
 
+      <PlayersBar
+        turn={
+          view.status === "playing" ? (view.yourTurn ? "you" : "rival") : null
+        }
+        you={{ token: <TileGlyph />, extra: `${game.yourHand.length} fichas` }}
+        rival={{ token: <TileGlyph />, extra: `${game.rivalTiles} fichas` }}
+      />
+
       <div className="flex flex-wrap items-center justify-center gap-1.5">
-        <Chip>
-          Rival <b className="tabular-nums text-foam">{game.rivalTiles}</b>{" "}
-          fichas
-        </Chip>
         <Chip>
           Pozo <b className="tabular-nums text-foam">{game.poolCount}</b>
         </Chip>
@@ -355,10 +373,14 @@ export default function Domino({
                 // juega el rival no hay nada que decidir y apagar la mano
                 // entera sólo hace que no puedas ir pensando la jugada.
                 className={[
-                  "rounded-md transition-opacity",
+                  // Lo que encaja sube un poco; lo demás sigue en marfil, sólo
+                  // más tenue: apagarlo del todo lo dejaba gris y como roto.
+                  "rounded-md transition duration-200",
                   playable && opciones.length === 0
-                    ? "opacity-55 brightness-75"
-                    : "",
+                    ? "opacity-70"
+                    : playable
+                      ? "-translate-y-1.5"
+                      : "",
                 ].join(" ")}
               >
                 <TileView

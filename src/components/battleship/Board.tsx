@@ -21,7 +21,7 @@ const MARK_CLASS: Record<CellMark, string> = {
   ship: "bg-linear-to-b from-slate-200 to-slate-400",
   hit: "bg-linear-to-b from-red-400 to-red-600",
   sunk: "bg-linear-to-b from-red-900 to-sunk",
-  miss: "bg-sea-950/80",
+  miss: "bg-linear-to-br from-sea-800/80 to-sea-900",
   preview: "bg-emerald-400/70",
   invalid: "bg-red-500/40",
   // Agua obligatoria alrededor de un barco: no se puede colocar nada aquí.
@@ -81,7 +81,7 @@ export default function Board({
             <span className="animate-splash absolute inset-0 m-auto size-2/5 rounded-full bg-miss" />
           )}
           {(mark === "hit" || mark === "sunk") && (
-            <span className="animate-splash absolute inset-0 grid place-items-center text-[0.6em] leading-none">
+            <span className="animate-splash absolute inset-0 grid place-items-center text-[0.9em] leading-none font-black text-white drop-shadow">
               {mark === "sunk" ? "☠" : "✕"}
             </span>
           )}
@@ -94,7 +94,7 @@ export default function Board({
   }
 
   const labelClass =
-    "grid place-items-center text-[0.55rem] font-medium text-foam/45";
+    "grid place-items-center text-[0.65rem] font-medium text-foam/60";
 
   return (
     <div

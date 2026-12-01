@@ -47,7 +47,7 @@ export default function PlayersBar({
             </span>
             <span className="text-sm font-semibold">{label}</span>
             {p.extra !== undefined && (
-              <span className="ml-auto text-sm font-semibold tabular-nums text-foam/60">
+              <span className="ml-auto text-xs font-medium tabular-nums text-foam/60">
                 {p.extra}
               </span>
             )}
