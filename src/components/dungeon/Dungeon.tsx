@@ -338,9 +338,9 @@ export default function Dungeon({
       </div>
 
       {coop && (
-        <div className="flex items-center gap-3 rounded-2xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08] px-3 py-2">
-          <GiTwoCoins className="shrink-0 text-xl text-yellow-400" />
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
+        <div className="-mt-1 flex items-center gap-2.5 px-1">
+          <GiTwoCoins className="shrink-0 text-base text-yellow-400" />
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
             <div
               className="h-full rounded-full bg-yellow-400 transition-all duration-500"
               style={{
@@ -378,12 +378,14 @@ export default function Dungeon({
           ref={viewRef}
           data-camara
           className="overflow-auto overscroll-contain rounded-2xl border border-white/15 bg-ink shadow-[0_24px_48px_-24px_rgba(0,0,0,0.9)] select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          style={{ height: cell * VIEW_H + 6 }}
+          style={{ height: cell * (coop ? VIEW_H - 1 : VIEW_H) + 6 }}
         >
           {/* Recortado: el resplandor de la antorcha se sale del tablero y, si no,
            alarga la zona desplazable más allá del mapa. */}
           <div
-            className="relative overflow-hidden"
+            // Grano de roca sobre todo el mapa: lo no descubierto se lee como
+            // piedra a oscuras, sin la rejilla que lo hacía parecer una tabla.
+            className="relative overflow-hidden bg-[url('/noise.svg')] bg-[length:160px_160px]"
             style={{ width: W * cell, height: H * cell }}
           >
             <div
@@ -421,7 +423,7 @@ export default function Dungeon({
                       // Lo no descubierto lleva una trama de roca muy tenue: negro
                       // liso parecía un mapa vacío en vez de una mazmorra a oscuras.
                       !cell.known
-                        ? "bg-white/[0.025] shadow-[inset_0_0_0_0.5px_rgba(148,163,184,0.09)]"
+                        ? ""
                         : cell.lit
                           ? "bg-linear-to-br from-slate-500 to-slate-600"
                           : "bg-slate-800",
