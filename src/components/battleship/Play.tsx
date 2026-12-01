@@ -162,7 +162,13 @@ export default function Play({ view, game, onFire, thinking }: Props) {
     <div className="flex flex-col gap-3">
       <TurnBanner yourTurn={view.yourTurn}>
         {view.yourTurn ? (
-          "Tu turno — ¡dispara!"
+          <>
+            <LuCrosshair
+              className="size-5 shrink-0 text-emerald-300"
+              aria-hidden
+            />
+            Tu turno — ¡dispara!
+          </>
         ) : (
           <>
             Turno del rival

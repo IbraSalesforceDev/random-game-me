@@ -320,7 +320,10 @@ export default function Dungeon({
     <div className="flex flex-col gap-3">
       <TurnBanner yourTurn={view.yourTurn}>
         {view.yourTurn ? (
-          `Tu turno · te quedan ${game.turnsLeft}`
+          <>
+            <YOU.Icon className={`size-5 shrink-0 ${YOU.color}`} aria-hidden />
+            Tu turno · te quedan {game.turnsLeft}
+          </>
         ) : (
           <>
             {coop ? "Turno de tu compañero" : "Turno del rival"}
@@ -355,12 +358,15 @@ export default function Dungeon({
         <p
           key={`${last?.side}-${game.turnsLeft}-${game.you.hp}-${game.you.gold}`}
           className={[
-            "rounded-lg px-3 py-2 text-center text-sm",
+            "flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-center text-sm font-medium",
+            // Mismo lenguaje que el resto de avisos: tintado con borde. El
+            // golpe además se sacude, que es lo que lo hace notar.
             malo
-              ? "animate-alert-hit bg-hit/85 text-white"
-              : "animate-alert bg-water/[0.18] text-foam ring-1 ring-water/70",
+              ? "animate-alert-hit bg-hit/15 text-red-100 ring-1 ring-inset ring-hit/60"
+              : "animate-alert bg-water/[0.18] text-foam ring-1 ring-inset ring-water/70",
           ].join(" ")}
         >
+          {malo && <GiHearts className="shrink-0 text-hit" aria-hidden />}
           {texto}
         </p>
       )}

@@ -218,7 +218,10 @@ export default function Domino({
           ) : mustPass ? (
             "No puedes colocar — pasa"
           ) : (
-            "Tu turno"
+            <>
+              <TileGlyph />
+              Tu turno
+            </>
           )
         ) : (
           <>

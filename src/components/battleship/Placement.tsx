@@ -28,7 +28,9 @@ export default function Placement({ onConfirm }: Props) {
   useEffect(() => setShips(randomFleet()), []);
 
   if (!ships) {
-    return <p className="py-10 text-center text-foam/60">Preparando el tablero…</p>;
+    return (
+      <p className="py-10 text-center text-foam/60">Preparando el tablero…</p>
+    );
   }
 
   const selected = ships.find((s) => s.id === selectedId)!;
@@ -71,15 +73,18 @@ export default function Placement({ onConfirm }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-center text-sm text-foam/70">
-        Elige un barco y toca el tablero para moverlo. Cuando te guste, confirma.
-      </p>
-      <p className="text-center text-xs text-foam/45">
-        Los barcos no pueden tocarse, ni siquiera por las esquinas. Lo sombreado
-        es donde no cabe el barco que tienes elegido.
+      <p className="text-center text-sm text-foam/75">
+        Elige un barco y toca el tablero para moverlo. Cuando te guste,
+        confirma.
       </p>
 
       <Board marks={marks} onCell={(x, y) => move({ ...selected, x, y })} />
+
+      {/* La regla de no tocarse, junto a la muestra de cómo se ve. */}
+      <p className="-mt-2 flex items-center justify-center gap-2 text-xs text-foam/60">
+        <span className="size-3.5 shrink-0 rounded-[3px] bg-[repeating-linear-gradient(45deg,rgba(5,9,19,0.75)_0_3px,rgba(148,163,184,0.35)_3px_5px)] ring-1 ring-white/10" />
+        Aquí no cabe: los barcos no pueden tocarse, ni en diagonal.
+      </p>
 
       <div className="flex flex-wrap gap-2">
         {FLEET.map((kind) => (
@@ -102,7 +107,9 @@ export default function Placement({ onConfirm }: Props) {
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
-          onClick={() => move({ ...selected, horizontal: !selected.horizontal })}
+          onClick={() =>
+            move({ ...selected, horizontal: !selected.horizontal })
+          }
           className={buttonClass("secondary", "md")}
         >
           <LuRotateCw aria-hidden /> Girar
