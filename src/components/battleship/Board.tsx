@@ -131,7 +131,13 @@ export default function Board({
           {(mark === "hit" || mark === "sunk") &&
             (seg ? (
               // Sobre el casco, el impacto es un fogonazo: brasa con su halo.
-              <span className="animate-splash absolute inset-0 m-auto size-3/5 rounded-full bg-radial from-amber-200 via-orange-500 to-red-600/0" />
+              <span
+                className={[
+                  "animate-splash absolute inset-0 m-auto rounded-full bg-radial from-amber-200 via-orange-500 to-red-600/0",
+                  // Hundido, las brasas se quedan pequeñas y dejan ver el casco.
+                  seg.tone === "sunk" ? "size-2/5 opacity-80" : "size-3/5",
+                ].join(" ")}
+              />
             ) : (
               <span className="animate-splash absolute inset-0 grid place-items-center text-[0.9em] leading-none font-black text-white drop-shadow">
                 {mark === "sunk" ? "☠" : "✕"}

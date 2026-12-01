@@ -281,7 +281,15 @@ export default function Play({ view, game, onFire, thinking }: Props) {
           {lastShot && (
             <p className="text-center text-xs text-foam/60">
               Tu último disparo: {coordLabel(lastShot.x, lastShot.y)} →{" "}
-              {lastShot.hit ? "¡tocado!" : "agua"}
+              {!lastShot.hit
+                ? "agua"
+                : game.opponentSunk.some((s) =>
+                      shipCells(s).some(
+                        (c) => c.x === lastShot.x && c.y === lastShot.y,
+                      ),
+                    )
+                  ? "¡hundido!"
+                  : "¡tocado!"}
             </p>
           )}
         </section>
