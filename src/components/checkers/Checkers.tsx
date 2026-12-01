@@ -39,12 +39,12 @@ function buzz(pattern: number | number[]) {
  */
 const PIECE: Record<Side, { fill: string; ring: string; dot: string }> = {
   host: {
-    fill: "bg-linear-to-b from-white to-slate-300 text-sea-950",
+    fill: "bg-radial-[at_35%_30%] from-white via-slate-100 to-slate-300 text-sea-950",
     ring: "ring-1 ring-white/60",
     dot: "bg-slate-100",
   },
   guest: {
-    fill: "bg-linear-to-b from-slate-700 to-slate-950 text-slate-100",
+    fill: "bg-radial-[at_35%_30%] from-slate-500 via-slate-800 to-slate-950 text-slate-100",
     ring: "ring-2 ring-slate-300/80",
     dot: "bg-slate-950 ring-1 ring-slate-400/70",
   },
@@ -157,7 +157,7 @@ export default function Checkers({ view, game, onMove, thinking }: Props) {
                     ? "bg-sea-500/35"
                     : dark
                       ? "bg-sea-900"
-                      : "bg-slate-300/30",
+                      : "bg-slate-400/45",
               ].join(" ")}
             >
               {piece && (

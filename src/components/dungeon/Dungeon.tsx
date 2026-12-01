@@ -362,169 +362,183 @@ export default function Dungeon({
         </p>
       )}
 
-      <div
-        ref={viewRef}
-        data-camara
-        className="-mx-2.5 overflow-auto overscroll-contain rounded-2xl border border-white/15 bg-ink shadow-[0_24px_48px_-24px_rgba(0,0,0,0.9)] select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ height: cell * VIEW_H + 6 }}
-      >
-        {/* Recortado: el resplandor de la antorcha se sale del tablero y, si no,
-           alarga la zona desplazable más allá del mapa. */}
+      {/* La viñeta va encima de la cámara y no se desplaza con el mapa: oscurece
+          los bordes como si la antorcha no llegara hasta allí. */}
+      <div className="relative -mx-2.5">
         <div
-          className="relative overflow-hidden"
-          style={{ width: W * cell, height: H * cell }}
+          ref={viewRef}
+          data-camara
+          className="overflow-auto overscroll-contain rounded-2xl border border-white/15 bg-ink shadow-[0_24px_48px_-24px_rgba(0,0,0,0.9)] select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={{ height: cell * VIEW_H + 6 }}
         >
+          {/* Recortado: el resplandor de la antorcha se sale del tablero y, si no,
+           alarga la zona desplazable más allá del mapa. */}
           <div
-            className="grid"
-            style={{ gridTemplateColumns: `repeat(${W}, ${cell}px)` }}
+            className="relative overflow-hidden"
+            style={{ width: W * cell, height: H * cell }}
           >
-            {orden.map((i) => {
-              const cell = game.cells[i];
-              const paso = playable && i in game.reach && i !== game.you.pos;
-              const blanco = playable && i in game.targets;
-              // Una casilla sin ver a la que sí se llega es lo de detrás de una puerta.
-              const umbral = paso && !cell.known;
-              const dibujo: Glyph | null = cell.monster
-                ? BEAST[cell.monster.kind]
-                : cell.item
-                  ? ITEM[cell.item]
-                  : null;
-
-              // Cada casilla pinta su borde derecho y el de abajo. Con el mapa
-              // girado, esos mismos bordes caen a la izquierda y arriba.
-              const este = i % W < W - 1 ? game.east[i] : 0;
-              const sur = i + W < game.cells.length ? game.south[i] : 0;
-
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  disabled={!paso && !blanco}
-                  onClick={() => send(() => onAct(i))}
-                  aria-label={`Casilla ${i}`}
-                  data-k={cell.known ? "floor" : "unknown"}
-                  className={[
-                    "relative grid aspect-square place-items-center transition-colors duration-300",
-                    // Una sola clase de fondo, que en Tailwind dos se pisan.
-                    // Lo no descubierto lleva una trama de roca muy tenue: negro
-                    // liso parecía un mapa vacío en vez de una mazmorra a oscuras.
-                    !cell.known
-                      ? "bg-[radial-gradient(rgba(148,163,184,0.16)_1px,transparent_1.6px)] bg-[length:7px_7px]"
-                      : cell.lit
-                        ? "bg-slate-600"
-                        : "bg-slate-800",
-                    // Juntas de baldosa, sólo en lo que se conoce.
-                    cell.known
-                      ? "shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.45)]"
-                      : "",
-                  ].join(" ")}
-                >
-                  {dibujo && (
-                    <dibujo.Icon
-                      className={[
-                        "size-[80%]",
-                        dibujo.color,
-                        cell.lit ? "" : "opacity-45",
-                      ].join(" ")}
-                    />
-                  )}
-                  {cell.monster && (
-                    <span className="absolute right-0 bottom-0 rounded-tl bg-stone-950/85 px-[2px] text-[0.5rem] leading-tight font-bold text-foam tabular-nums">
-                      {cell.monster.hp}
-                    </span>
-                  )}
-                  {umbral && (
-                    <GiWoodenDoor className="size-[70%] text-amber-400" />
-                  )}
-                  {/* Un solo marcador: el blanco manda sobre el paso. */}
-                  {(blanco || paso) && (
-                    <span
-                      className={[
-                        "pointer-events-none absolute inset-[1px] rounded-[2px] border",
-                        blanco
-                          ? "border-2 border-hit"
-                          : umbral
-                            ? "border-amber-400/80"
-                            : "border-emerald-300/55",
-                      ].join(" ")}
-                    />
-                  )}
-                  {este > 0 && (
-                    <span
-                      data-edge={este}
-                      className={[
-                        "pointer-events-none absolute top-0 z-10 w-[3px]",
-                        girado ? "-left-[1.5px]" : "-right-[1.5px]",
-                        // Una puerta abierta deja sólo el quicio. Una única clase
-                        // de alto: dos se pisarían según el orden del CSS.
-                        este === AJAR ? "h-1/4" : "h-full",
-                        BORDE[este],
-                      ].join(" ")}
-                    />
-                  )}
-                  {sur > 0 && (
-                    <span
-                      data-edge={sur}
-                      className={[
-                        "pointer-events-none absolute left-0 z-10 h-[3px]",
-                        girado ? "-top-[1.5px]" : "-bottom-[1.5px]",
-                        sur === AJAR ? "w-1/4" : "w-full",
-                        BORDE[sur],
-                      ].join(" ")}
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Los héroes van en una capa aparte para que se deslicen de una
-            casilla a otra en vez de saltar. La luz de tu antorcha va con el tuyo. */}
-          <div className="pointer-events-none absolute inset-0">
             <div
-              className="absolute transition-all duration-500 ease-out"
-              style={{ ...lugar(game.you.pos), ...tam }}
+              className="grid"
+              style={{ gridTemplateColumns: `repeat(${W}, ${cell}px)` }}
             >
-              <div className="absolute top-1/2 left-1/2 size-[700%] -translate-1/2 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.16)_0%,rgba(251,191,36,0.06)_40%,transparent_68%)]" />
-              <YOU.Icon
-                aria-label="tú"
-                className={`relative size-full p-[8%] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] ${YOU.color}`}
-              />
-              {last?.side === view.you && (
-                <span
-                  key={game.turnsLeft}
-                  className="animate-last-move absolute inset-0 rounded-[2px] border-2 border-foam"
-                />
-              )}
+              {orden.map((i) => {
+                const cell = game.cells[i];
+                const paso = playable && i in game.reach && i !== game.you.pos;
+                const blanco = playable && i in game.targets;
+                // Una casilla sin ver a la que sí se llega es lo de detrás de una puerta.
+                const umbral = paso && !cell.known;
+                const dibujo: Glyph | null = cell.monster
+                  ? BEAST[cell.monster.kind]
+                  : cell.item
+                    ? ITEM[cell.item]
+                    : null;
+
+                // Cada casilla pinta su borde derecho y el de abajo. Con el mapa
+                // girado, esos mismos bordes caen a la izquierda y arriba.
+                const este = i % W < W - 1 ? game.east[i] : 0;
+                const sur = i + W < game.cells.length ? game.south[i] : 0;
+
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    disabled={!paso && !blanco}
+                    onClick={() => send(() => onAct(i))}
+                    aria-label={`Casilla ${i}`}
+                    data-k={cell.known ? "floor" : "unknown"}
+                    className={[
+                      "relative grid aspect-square place-items-center transition-colors duration-300",
+                      // Una sola clase de fondo, que en Tailwind dos se pisan.
+                      // Lo no descubierto lleva una trama de roca muy tenue: negro
+                      // liso parecía un mapa vacío en vez de una mazmorra a oscuras.
+                      !cell.known
+                        ? "bg-white/[0.025] shadow-[inset_0_0_0_0.5px_rgba(148,163,184,0.09)]"
+                        : cell.lit
+                          ? "bg-linear-to-br from-slate-500 to-slate-600"
+                          : "bg-slate-800",
+                      // Juntas de baldosa, sólo en lo que se conoce.
+                      cell.known
+                        ? "shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.45)]"
+                        : "",
+                    ].join(" ")}
+                  >
+                    {dibujo && (
+                      <dibujo.Icon
+                        className={[
+                          "size-[80%]",
+                          dibujo.color,
+                          cell.lit ? "" : "opacity-45",
+                        ].join(" ")}
+                      />
+                    )}
+                    {cell.monster && (
+                      <span className="absolute right-0 bottom-0 rounded-tl bg-stone-950/85 px-[2px] text-[0.5rem] leading-tight font-bold text-foam tabular-nums">
+                        {cell.monster.hp}
+                      </span>
+                    )}
+                    {umbral && (
+                      <GiWoodenDoor className="size-[70%] text-amber-400" />
+                    )}
+                    {/* Un solo marcador: el blanco manda sobre el paso. */}
+                    {(blanco || paso) && (
+                      <span
+                        className={[
+                          "pointer-events-none absolute inset-[1px] rounded-[2px] border",
+                          blanco
+                            ? "border-2 border-hit"
+                            : umbral
+                              ? "border-amber-400/80"
+                              : "border-emerald-300/45 bg-emerald-300/10",
+                        ].join(" ")}
+                      />
+                    )}
+                    {este > 0 && (
+                      <span
+                        data-edge={este}
+                        className={[
+                          "pointer-events-none absolute top-0 z-10 w-[3px]",
+                          girado ? "-left-[1.5px]" : "-right-[1.5px]",
+                          // Una puerta abierta deja sólo el quicio. Una única clase
+                          // de alto: dos se pisarían según el orden del CSS.
+                          este === AJAR ? "h-1/4" : "h-full",
+                          BORDE[este],
+                        ].join(" ")}
+                      />
+                    )}
+                    {sur > 0 && (
+                      <span
+                        data-edge={sur}
+                        className={[
+                          "pointer-events-none absolute left-0 z-10 h-[3px]",
+                          girado ? "-top-[1.5px]" : "-bottom-[1.5px]",
+                          sur === AJAR ? "w-1/4" : "w-full",
+                          BORDE[sur],
+                        ].join(" ")}
+                      />
+                    )}
+                  </button>
+                );
+              })}
             </div>
-            {game.rival.pos !== null && (
+
+            {/* Los héroes van en una capa aparte para que se deslicen de una
+            casilla a otra en vez de saltar. La luz de tu antorcha va con el tuyo. */}
+            <div className="pointer-events-none absolute inset-0">
               <div
                 className="absolute transition-all duration-500 ease-out"
-                style={{ ...lugar(game.rival.pos), ...tam }}
+                style={{ ...lugar(game.you.pos), ...tam }}
               >
-                <OTRO.Icon
-                  aria-label={coop ? "compañero" : "rival"}
-                  className={`size-full p-[8%] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] ${OTRO.color}`}
+                <div className="absolute top-1/2 left-1/2 size-[700%] -translate-1/2 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.24)_0%,rgba(251,191,36,0.08)_40%,transparent_68%)]" />
+                <YOU.Icon
+                  aria-label="tú"
+                  className={`relative size-full p-[8%] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] ${YOU.color}`}
                 />
-                {last && last.side !== view.you && (
+                {last?.side === view.you && (
                   <span
-                    key={`r-${game.turnsLeft}-${game.rival.pos}`}
+                    key={game.turnsLeft}
                     className="animate-last-move absolute inset-0 rounded-[2px] border-2 border-foam"
                   />
                 )}
               </div>
-            )}
+              {game.rival.pos !== null && (
+                <div
+                  className="absolute transition-all duration-500 ease-out"
+                  style={{ ...lugar(game.rival.pos), ...tam }}
+                >
+                  <OTRO.Icon
+                    aria-label={coop ? "compañero" : "rival"}
+                    className={`size-full p-[8%] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] ${OTRO.color}`}
+                  />
+                  {last && last.side !== view.you && (
+                    <span
+                      key={`r-${game.turnsLeft}-${game.rival.pos}`}
+                      className="animate-last-move absolute inset-0 rounded-[2px] border-2 border-foam"
+                    />
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
+        <div className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_56px_10px_rgba(5,9,19,0.9)]" />
       </div>
 
       {playable && (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-foam/45">
-            Arrastra el mapa para mirar. Verde: ir.{" "}
-            <span className="text-amber-400/90">Ámbar: abrir una puerta.</span>{" "}
-            <span className="text-hit/90">Rojo: cargar.</span>
-          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-foam/70">
+            <span className="flex items-center gap-1.5">
+              <span className="size-3 rounded-[3px] border border-emerald-300/70 bg-emerald-300/15" />{" "}
+              Ir
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-3 rounded-[3px] border border-amber-400/90" />{" "}
+              Puerta
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-3 rounded-[3px] border-2 border-hit" />{" "}
+              Cargar
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => send(onWait)}
@@ -554,18 +568,28 @@ export default function Dungeon({
         })}
       </div>
 
-      <p className="text-center text-[0.7rem] leading-relaxed text-foam/40">
-        <GiWingfoot className="inline text-cyan-300" /> botas: +{HASTE_STEPS}{" "}
-        pasos · <GiMagicShield className="inline text-violet-300" /> amuleto: +
-        {WARD_DEF} defensa (3 turnos cada uno). Matar da experiencia: nivel 2,{" "}
-        {LEVELS[1].perk}; nivel 3, {LEVELS[2].perk}; nivel 4, {LEVELS[3].perk}.{" "}
-        {coop
-          ? `Los monstruos que os ven os persiguen y pegan al acabar cada ronda; no abren puertas. Reunid ${game.goal} de oro entre los dos sin que caiga ninguno.`
-          : "Los monstruos golpean si acabas el turno a su lado sin un muro por medio. Gana quien más oro tenga… o quien quede en pie."}
-        <span className="mt-1 block text-foam/25">
-          Iconos: game-icons.net (CC BY 3.0)
-        </span>
-      </p>
+      <details className="group rounded-2xl bg-white/[0.04] px-4 py-3 ring-1 ring-inset ring-white/[0.08]">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-foam/80 [&::-webkit-details-marker]:hidden">
+          Cómo se juega
+          <span className="text-foam/50 transition group-open:rotate-180">
+            ▾
+          </span>
+        </summary>
+        <p className="mt-2 text-xs leading-relaxed text-foam/65">
+          Arrastra el mapa para mirar.{" "}
+          <GiWingfoot className="inline text-cyan-300" /> botas: +{HASTE_STEPS}{" "}
+          pasos · <GiMagicShield className="inline text-violet-300" /> amuleto:
+          +{WARD_DEF} defensa (3 turnos cada uno). Matar da experiencia: nivel
+          2, {LEVELS[1].perk}; nivel 3, {LEVELS[2].perk}; nivel 4,{" "}
+          {LEVELS[3].perk}.{" "}
+          {coop
+            ? `Los monstruos que os ven os persiguen y pegan al acabar cada ronda; no abren puertas. Reunid ${game.goal} de oro entre los dos sin que caiga ninguno.`
+            : "Los monstruos golpean si acabas el turno a su lado sin un muro por medio. Gana quien más oro tenga… o quien quede en pie."}
+          <span className="mt-2 block text-foam/40">
+            Iconos: game-icons.net (CC BY 3.0)
+          </span>
+        </p>
+      </details>
     </div>
   );
 }

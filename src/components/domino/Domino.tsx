@@ -377,7 +377,7 @@ export default function Domino({
                   // más tenue: apagarlo del todo lo dejaba gris y como roto.
                   "rounded-md transition duration-200",
                   playable && opciones.length === 0
-                    ? "opacity-70"
+                    ? "opacity-85"
                     : playable
                       ? "-translate-y-1.5"
                       : "",

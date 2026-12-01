@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LuCrosshair } from "react-icons/lu";
 import Board, { type CellMark } from "@/components/battleship/Board";
 import Thinking from "@/components/Thinking";
 import { buttonClass } from "@/components/ui";
@@ -245,19 +246,26 @@ export default function Play({ view, game, onFire, thinking }: Props) {
             sunkIds={game.opponentSunk.map((s) => s.id)}
             title="Su flota:"
           />
-          <button
-            type="button"
-            onClick={shoot}
-            disabled={!target || !view.yourTurn || firing}
-            // Rojo sólo con casilla elegida: sin objetivo es un botón apagado.
-            className={buttonClass(target ? "danger" : "secondary", "lg")}
-          >
-            {target
-              ? `¡Fuego a ${coordLabel(target.x, target.y)}!`
-              : view.yourTurn
-                ? "Toca una casilla del tablero rival"
+          {target ? (
+            <button
+              type="button"
+              onClick={shoot}
+              disabled={!view.yourTurn || firing}
+              className={buttonClass("danger", "lg")}
+            >
+              <LuCrosshair className="size-5" aria-hidden />
+              ¡Fuego a {coordLabel(target.x, target.y)}!
+            </button>
+          ) : (
+            // Sin objetivo no hay botón que pulsar: una pista del mismo alto,
+            // para que el tablero no salte al elegir casilla.
+            <p className="flex min-h-[3.75rem] items-center justify-center gap-2 rounded-2xl border border-dashed border-white/15 px-4 text-center text-sm font-medium text-foam/60">
+              <LuCrosshair className="size-4 shrink-0" aria-hidden />
+              {view.yourTurn
+                ? "Toca una casilla del tablero rival para apuntar"
                 : "Espera tu turno"}
-          </button>
+            </p>
+          )}
           {lastShot && (
             <p className="text-center text-xs text-foam/60">
               Tu último disparo: {coordLabel(lastShot.x, lastShot.y)} →{" "}
