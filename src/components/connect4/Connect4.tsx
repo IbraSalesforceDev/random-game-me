@@ -27,8 +27,8 @@ function buzz(pattern: number | number[]) {
 
 /** Aro de «aquí caería tu ficha», del color de tu ficha. */
 const GHOST: Record<Side, string> = {
-  host: "ring-amber-300/35",
-  guest: "ring-rose-400/35",
+  host: "ring-amber-300/55 bg-amber-300/[0.07]",
+  guest: "ring-rose-400/55 bg-rose-400/[0.07]",
 };
 
 /** Fichas con relieve: un brillo arriba a la izquierda y sombra dentro. */

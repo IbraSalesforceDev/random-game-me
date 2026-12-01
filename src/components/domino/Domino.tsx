@@ -286,7 +286,7 @@ export default function Domino({
 
       <div
         ref={chainRef}
-        className="min-h-[3.25rem] rounded-2xl bg-radial-[at_50%_0%] from-emerald-800/45 to-emerald-950/60 p-2.5 ring-1 ring-inset ring-emerald-300/15 shadow-[inset_0_2px_16px_rgba(0,0,0,0.45)]"
+        className="min-h-[5.5rem] flex flex-col justify-center rounded-2xl bg-radial-[at_50%_0%] from-emerald-800/45 to-emerald-950/60 p-2.5 ring-1 ring-inset ring-emerald-300/15 shadow-[inset_0_2px_16px_rgba(0,0,0,0.45)]"
       >
         {game.chain.length === 0 ? (
           <p className="py-3 text-center text-sm text-foam/40">
@@ -299,6 +299,8 @@ export default function Domino({
                 key={fila.desde}
                 className={[
                   "flex gap-1",
+                  // Con una o dos fichas la mesa no se queda con todo a un lado.
+                  game.chain.length < 3 ? "justify-center" : "",
                   r % 2 === 1 ? "flex-row-reverse" : "",
                 ].join(" ")}
               >
@@ -356,7 +358,7 @@ export default function Domino({
 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold text-foam/70">Tus fichas</h2>
-        <div className="flex flex-wrap justify-center gap-1.5">
+        <div className="flex min-h-[5rem] flex-wrap items-end justify-center gap-1.5">
           {game.yourHand.map((tile, i) => {
             const opciones = playable ? endsFor(tile) : [];
             const elegida = selected !== null && sameTile(selected, tile);

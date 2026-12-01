@@ -443,9 +443,9 @@ export default function GameClient({ code }: { code: string }) {
       )}
 
       {view.status === "playing" && (
-        // En los juegos cortos el tablero queda centrado en vez de colgado
-        // arriba con media pantalla vacía debajo; los largos no cambian.
-        <div className="flex flex-1 flex-col justify-center pb-6">
+        // Anclado arriba en todos los juegos: centrado, el cartel de turno
+        // cambiaba de altura de un juego a otro.
+        <div className="flex flex-1 flex-col pb-6">
           <ActiveGame view={view} move={move} thinking={thinking} />
         </div>
       )}

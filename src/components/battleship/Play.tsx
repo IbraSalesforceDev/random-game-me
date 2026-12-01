@@ -72,7 +72,9 @@ function ownMarks(game: BattleshipView): Record<string, CellMark> {
 function FleetStatus({ sunkIds, title }: { sunkIds: string[]; title: string }) {
   return (
     <div className="flex flex-col gap-1 text-[0.65rem]">
-      <span className="text-[0.7rem] text-foam/55">{title}</span>
+      <span className="text-xs font-semibold tracking-wider text-foam/60 uppercase">
+        {title}
+      </span>
       <div className="flex justify-between gap-1">
         {FLEET.map((kind) => {
           const sunk = sunkIds.includes(kind.id);

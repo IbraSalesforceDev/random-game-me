@@ -25,7 +25,7 @@ const MARK_CLASS: Record<CellMark, string> = {
   preview: "bg-emerald-400/70",
   invalid: "bg-red-500/40",
   // Agua obligatoria alrededor de un barco: no se puede colocar nada aquí.
-  halo: "bg-sea-500/40",
+  halo: "bg-[repeating-linear-gradient(45deg,rgba(5,9,19,0.75)_0_4px,rgba(148,163,184,0.18)_4px_6px)]",
 };
 
 type Props = {

@@ -67,7 +67,10 @@ function buzz(pattern: number | number[]) {
  */
 type Glyph = { Icon: IconType; color: string };
 const ITEM: Record<Item, Glyph> = {
-  gold: { Icon: GiTwoCoins, color: "text-yellow-400" },
+  gold: {
+    Icon: GiTwoCoins,
+    color: "text-amber-300 drop-shadow-[0_0_6px_rgba(252,211,77,0.55)]",
+  },
   chest: { Icon: GiLockedChest, color: "text-amber-400" },
   potion: { Icon: GiHealthPotion, color: "text-pink-400" },
   sword: { Icon: GiBroadsword, color: "text-sky-300" },
@@ -219,7 +222,7 @@ const VIEW_H = 10;
 
 /** Colores de un borde: muro de piedra, puerta de madera, puerta ya abierta. */
 const BORDE: Record<number, string> = {
-  [WALL]: "rounded-full bg-stone-300/85",
+  [WALL]: "rounded-full bg-stone-300/90 shadow-[0_0_3px_rgba(0,0,0,0.8)]",
   [DOOR]: "bg-amber-500",
   [AJAR]: "bg-amber-900/70",
 };
@@ -427,7 +430,7 @@ export default function Dungeon({
                         className={[
                           "size-[80%]",
                           dibujo.color,
-                          cell.lit ? "" : "opacity-45",
+                          cell.lit ? "" : "opacity-70",
                         ].join(" ")}
                       />
                     )}

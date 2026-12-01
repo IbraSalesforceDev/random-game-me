@@ -32,7 +32,9 @@ export default function GamePicker({ scores, soloOnly, onChoose }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="animate-rise mb-2 text-center">
-        <h2 className="text-2xl font-semibold tracking-tight">¿A qué jugamos?</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">
+          ¿A qué jugamos?
+        </h2>
         <p className="mt-1 text-sm text-foam/55">
           {soloOnly
             ? "Estos son los que el bot sabe jugar."
@@ -62,7 +64,9 @@ export default function GamePicker({ scores, soloOnly, onChoose }: Props) {
                 )}
                 <Scoreboard tally={scores[game.id]} compact team={equipo} />
               </span>
-              <span className="mt-0.5 block text-sm leading-snug text-foam/55">{game.tagline}</span>
+              <span className="mt-0.5 block text-sm leading-snug text-balance text-foam/60">
+                {game.tagline}
+              </span>
             </span>
             {choosing === game.id ? (
               <Spinner className="text-foam/60" />
