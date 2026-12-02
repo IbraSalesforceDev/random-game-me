@@ -38,6 +38,12 @@ export type LastTurn = {
   bumped: boolean;
   /** Abrió una puerta y había un monstruo justo detrás. */
   ambush: MonsterKind | null;
+  /** Entró en una sala con emboscada: los monstruos que salieron. */
+  trap?: MonsterKind[];
+  /** Tesoro especial que recogió (además de lo que sumen oro, vida…). */
+  found?: "gem" | "coffer" | "stash";
+  /** El monstruo que mató dejó esto en el suelo. */
+  drop?: Item;
   hit: {
     what: MonsterKind | "hero";
     dmg: number;
@@ -58,6 +64,8 @@ export type DungeonState = Board & {
   last: LastTurn | null;
   /** Los dos van juntos contra la mazmorra. Sin esto, es un duelo. */
   coop?: boolean;
+  /** Exploración: en equipo, sin límite de turnos; se gana descubriendo el mapa. */
+  explore?: boolean;
   /** Cómo acabó la partida cooperativa. */
   result?: "won" | "lost";
 };
@@ -95,6 +103,9 @@ export type DungeonView = {
   /** Partida en equipo: `rival` es tu compañero y `goal` el oro que hay que reunir. */
   coop: boolean;
   goal: number;
+  /** Exploración: sin límite de turnos; `explored` es la parte descubierta (0–1). */
+  explore: boolean;
+  explored: number;
 };
 
 /** Lo que se alumbra: en duelo, tu antorcha; en equipo, la de los dos. */
@@ -124,7 +135,9 @@ export function optionsFor(state: DungeonState, side: Side) {
 
   // En equipo los monstruos se mueven, así que sólo se sabe de los alumbrados.
   const monstruoVisto = (i: number) =>
-    Boolean(state.monsters[i]) && (!state.coop || luz.has(i));
+    Boolean(state.monsters[i]) &&
+    !state.monsters[i]!.hidden &&
+    (!state.coop || luz.has(i));
   const libre = (i: number) =>
     !monstruoVisto(i) && !(rivalALaVista && i === rival.pos);
 
@@ -195,7 +208,11 @@ export function viewFor(state: DungeonState, side: Side): DungeonView {
       known: true,
       lit: luz.has(i),
       item: state.items[i],
-      monster: state.coop && !luz.has(i) ? null : state.monsters[i],
+      // Una emboscada no se ve hasta que salta.
+      monster:
+        state.monsters[i]?.hidden || (state.coop && !luz.has(i))
+          ? null
+          : state.monsters[i],
       hero,
       floor: sala === -1 ? -1 : sala % 100,
     };
@@ -248,5 +265,7 @@ export function viewFor(state: DungeonState, side: Side): DungeonView {
     last: contable,
     coop: Boolean(state.coop),
     goal: TEAM_GOAL,
+    explore: Boolean(state.explore),
+    explored: seen.reduce((n, v) => n + v, 0) / seen.length,
   };
 }

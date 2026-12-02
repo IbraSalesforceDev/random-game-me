@@ -10,21 +10,44 @@ export const CENTER = (CELLS - 1) / 2;
 export const REACH = 4;
 /** Hasta dónde llega la luz de la antorcha, en pasos. No atraviesa muros ni puertas cerradas. */
 export const SIGHT = 3;
-export const TURNS = 40;
+export const TURNS = 55;
+/** En exploración no hay límite: esto sólo evita partidas eternas por error. */
+export const TURNS_EXPLORE = 999;
+/** Parte del mapa que hay que descubrir para ganar la exploración. */
+export const EXPLORE_GOAL = 0.8;
 
 export const HERO_HP = 12;
 export const HERO_ATK = 2;
 export const POTION_HEAL = 4;
 export const CHEST_GOLD = 5;
+export const GEM_GOLD = 3;
+export const STASH_GOLD = 2;
 
 /** Los potenciadores duran estos turnos propios, sin contar el de cogerlos. */
 export const BUFF_TURNS = 3;
 export const HASTE_STEPS = 2;
 export const WARD_DEF = 2;
 
-export type MonsterKind = "rat" | "goblin" | "skeleton" | "orc";
-/** `awake` sólo cuenta en cooperativo: un monstruo que os ha visto ya no se queda quieto. */
-export type Monster = { kind: MonsterKind; hp: number; awake?: boolean };
+export type MonsterKind =
+  | "rat"
+  | "spider"
+  | "goblin"
+  | "skeleton"
+  | "orc"
+  | "troll";
+/**
+ * `awake` sólo cuenta en cooperativo: un monstruo que os ha visto ya no se
+ * queda quieto. `hidden` es una emboscada: no se ve ni actúa hasta que alguien
+ * entra en su sala.
+ */
+export type Monster = {
+  kind: MonsterKind;
+  hp: number;
+  awake?: boolean;
+  hidden?: boolean;
+  /** Acaba de salir de una emboscada: aún no golpea esta ronda. */
+  fresh?: boolean;
+};
 /** `haste` y `ward` son potenciadores temporales; el resto, permanente o botín. */
 export type Item =
   | "gold"
@@ -33,7 +56,10 @@ export type Item =
   | "shield"
   | "chest"
   | "haste"
-  | "ward";
+  | "ward"
+  | "gem"
+  | "coffer"
+  | "stash";
 
 export const MONSTER: Record<
   MonsterKind,
@@ -49,10 +75,14 @@ export const MONSTER: Record<
   // `speed` son los pasos que da al perseguir, en cooperativo: lo pequeño corre.
   // `xp` es la experiencia que deja al caer: cuanto más duro, más enseña.
   rat: { hp: 2, atk: 1, gold: 1, name: "la rata", speed: 2, xp: 1 },
+  // La araña corre como la rata, pero muerde como un goblin.
+  spider: { hp: 3, atk: 2, gold: 1, name: "la araña", speed: 2, xp: 2 },
   goblin: { hp: 3, atk: 2, gold: 2, name: "el goblin", speed: 2, xp: 2 },
   skeleton: { hp: 5, atk: 2, gold: 2, name: "el esqueleto", speed: 1, xp: 3 },
   // El orco es el único que duele de verdad: sin escudo o sin espada, mejor rodearlo.
   orc: { hp: 6, atk: 3, gold: 3, name: "el orco", speed: 1, xp: 4 },
+  // El jefe de las salas: lento y durísimo. Se le gana con nivel o con ayuda.
+  troll: { hp: 9, atk: 4, gold: 4, name: "el trol", speed: 1, xp: 6 },
 };
 
 /**
@@ -72,13 +102,48 @@ export const LEVELS: {
   { xp: 3, perk: "+1 de ataque", atk: 1 },
   { xp: 7, perk: "+3 de vida máxima", hp: 3 },
   { xp: 12, perk: "+1 de defensa", def: 1 },
+  { xp: 18, perk: "+1 de ataque", atk: 1 },
+  { xp: 26, perk: "+4 de vida máxima", hp: 4 },
+  { xp: 36, perk: "+1 de defensa", def: 1 },
 ];
+
+/**
+ * Monstruos que guardan su sala y no salen de ella a perseguir: un trol que
+ * te siguiera por toda la mazmorra era una muerte segura a nivel bajo. Así
+ * siempre se puede huir… y volver cuando se tenga nivel.
+ */
+export const TERRITORIAL = new Set<MonsterKind>(["troll", "orc", "skeleton"]);
+
+/**
+ * Lo que deja caer un monstruo al morir, en su casilla: lo coge quien llegue
+ * antes, así que en duelo hay que pelear también por eso.
+ */
+export const DROP: Partial<Record<MonsterKind, Item>> = {
+  skeleton: "potion",
+  orc: "gem",
+  troll: "coffer",
+};
+
+/**
+ * Lo que hay en un cofre pequeño. Sale de la casilla (la menor de ella y su
+ * simétrica), así que los dos cofres gemelos de un duelo dan lo mismo.
+ */
+export function cofre(i: number): {
+  gold: number;
+  heal: number;
+  ward: boolean;
+} {
+  const k = (Math.min(i, CELLS - 1 - i) * 7) % 3;
+  if (k === 0) return { gold: 4, heal: 0, ward: false };
+  if (k === 1) return { gold: 1, heal: POTION_HEAL, ward: false };
+  return { gold: 2, heal: 0, ward: true };
+}
 
 /** Nivel (empezando en 1) que corresponde a una experiencia. */
 export const levelFor = (xp: number) => LEVELS.filter((l) => xp >= l.xp).length;
 
 /** Oro que tiene que reunir el equipo en cooperativo. */
-export const TEAM_GOAL = 32;
+export const TEAM_GOAL = 44;
 /** Hasta dónde sigue un monstruo despierto a un héroe, en pasos. */
 export const CHASE = 9;
 
@@ -100,6 +165,8 @@ export type Hero = {
   /** Experiencia ganada matando monstruos, y el tope de vida, que sube con el nivel. */
   xp: number;
   maxHp: number;
+  /** Le golpeó algún monstruo en la última ronda (sólo cuenta para descansar en exploración). */
+  bitten?: boolean;
 };
 
 export const stepsOf = (h: Pick<Hero, "haste">) =>
@@ -309,19 +376,24 @@ export function generate(): Board {
 
     let salas = 0;
     const rects: { x0: number; y0: number; w: number; h: number }[] = [];
-    for (let k = 0; k < 120 && salas < 6; k++) {
+    for (let k = 0; k < 600 && salas < 10; k++) {
       const w = rand(3, 5);
       const h = rand(3, 4);
       const x0 = rand(0, W - w);
-      // Deja un pasillo libre encima de la sala central.
-      const y0 = rand(0, cy - 2 - h);
+      // En la mitad de arriba, o a los lados de la sala central: su gemela
+      // cae en la otra mitad. Más salas y menos pasillo.
+      const y0 = rand(0, cy + 1 - h);
+      if (y0 + h - 1 === cy && x0 + w - 1 >= cx) continue;
       let cabe = true;
-      for (let y = y0 - 1; y <= y0 + h && cabe; y++) {
-        for (let x = x0 - 1; x <= x0 + w && cabe; x++) {
-          if (x < 0 || x >= W || y < 0 || y >= H) continue;
+      // Las salas pueden compartir pared, como en un tablero de mazmorra:
+      // entre dos salas distintas se levanta muro y se abren puertas.
+      for (let y = y0; y < y0 + h && cabe; y++) {
+        for (let x = x0; x < x0 + w && cabe; x++) {
           const i = y * W + x;
-          // Ni pegada a otra sala ni encima de la salida.
-          if (room[i] !== -1 || manhattan(i, START.guest) <= 2) cabe = false;
+          // Ni encima de otra sala (ni de su gemela) ni de la salida.
+          if (room[i] !== -1 || room[mirror(i)] !== -1) cabe = false;
+          if (manhattan(i, START.guest) <= 2 || manhattan(i, START.host) <= 2)
+            cabe = false;
         }
       }
       if (!cabe) continue;
@@ -334,7 +406,7 @@ export function generate(): Board {
         }
       }
     }
-    if (salas < 5) continue;
+    if (salas < 8) continue;
 
     // Un mueble por sala, y una alfombra en las grandes. La sala gemela lleva
     // el mismo, girado, para que la simetría también se vea.
@@ -437,18 +509,73 @@ export function generate(): Board {
       (monsters[i] = { kind, hp: MONSTER[kind].hp });
     const cosa = (item: Item) => (i: number) => (items[i] = item);
 
+    // Emboscada: una sala que parece vacía (y su gemela) esconden monstruos que salen
+    // cuando alguien entra. Van primero, para que su sala quede sólo para ellos.
+    // Lo peligroso, lejos de las salidas: a nivel 1 un trol o una emboscada
+    // al lado de la puerta era una muerte segura. Se mide desde la salida del
+    // invitado (arriba a la derecha); la gemela queda igual de lejos del
+    // anfitrión, y en equipo los dos salen de abajo a la izquierda.
+    const LEJOS = 12;
+    const lejosDeSalida = (i: number) => manhattan(i, START.guest) >= LEJOS;
+    const salasLibres = shuffled(
+      [...new Set(enSala.map((i) => room[i]))].filter(
+        (r) =>
+          r > 0 &&
+          r < 100 &&
+          enSala.filter((i) => room[i] === r).every(lejosDeSalida),
+      ),
+    ).slice(0, 1);
+    for (const r of salasLibres) {
+      const sitio = shuffled(enSala.filter((i) => room[i] === r)).slice(0, 2);
+      const tipos: MonsterKind[] = ["goblin", "spider"];
+      sitio.forEach((i, k) => {
+        for (const c of [i, mirror(i)])
+          monsters[c] = {
+            kind: tipos[k],
+            hp: MONSTER[tipos[k]].hp,
+            hidden: true,
+          };
+      });
+      // Un cebo a la vista: una sala vacía delataba la emboscada.
+      const cebo = enSala.find((i) => room[i] === r && !sitio.includes(i));
+      // Variable, para que «una sala con una moneda sola» no sea la pista.
+      const ceboItem = (["gold", "potion", "gem"] as const)[rand(0, 2)];
+      if (cebo !== undefined)
+        for (const c of [cebo, mirror(cebo)]) items[c] = ceboItem;
+      // El resto de esa sala no se usa: así la emboscada no comparte sala
+      // con un tesoro a la vista que la delate.
+      for (let k = enSala.length - 1; k >= 0; k--)
+        if (room[enSala[k]] === r) enSala.splice(k, 1);
+    }
+
     // Tras las puertas, lo que más vale y lo que más muerde.
-    poner(1, true, bicho("orc"));
-    poner(3, true, bicho("goblin"));
+    /** Como `poner`, pero sólo en una sala lejos de las salidas. */
+    const ponerLejos = (fn: (i: number) => void) => {
+      const k = enSala.findLastIndex(lejosDeSalida);
+      if (k === -1) {
+        falta = true;
+        return;
+      }
+      const [i] = enSala.splice(k, 1);
+      fn(i);
+      fn(mirror(i));
+    };
+    ponerLejos(bicho("troll"));
+    ponerLejos(bicho("orc"));
+    poner(2, true, bicho("goblin"));
     poner(1, true, cosa("sword"));
     poner(1, true, cosa("shield"));
     poner(1, true, cosa("haste"));
     poner(1, true, cosa("ward"));
-    poner(6, true, cosa("gold"));
-    // Por los pasillos, lo menudo.
-    poner(4, false, bicho("rat"));
-    poner(3, false, cosa("potion"));
-    poner(4, false, cosa("gold"));
+    poner(2, true, cosa("coffer"));
+    poner(2, true, cosa("gem"));
+    poner(5, true, cosa("gold"));
+    // Por los pasillos, lo menudo, y algún alijo escondido.
+    poner(3, false, bicho("rat"));
+    poner(1, false, bicho("spider"));
+    poner(4, false, cosa("potion"));
+    poner(3, false, cosa("gold"));
+    poner(3, false, cosa("stash"));
     if (falta) continue;
 
     // El cofre va en el centro, con un esqueleto a cada lado.

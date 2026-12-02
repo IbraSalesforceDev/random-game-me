@@ -5,6 +5,7 @@ import {
   GiDominoTiles,
   GiDungeonGate,
   GiTemplarShield,
+  GiTorch,
   GiTicTacToe,
 } from "react-icons/gi";
 
@@ -49,6 +50,7 @@ const ART: Record<string, { Icon: IconType | typeof Connect4Glyph; tile: string 
   battleship: { Icon: GiBattleship, tile: "from-sky-400 to-blue-700" },
   dungeon: { Icon: GiDungeonGate, tile: "from-orange-400 to-stone-700" },
   dungeon_coop: { Icon: GiTemplarShield, tile: "from-teal-300 to-emerald-700" },
+  dungeon_explore: { Icon: GiTorch, tile: "from-amber-300 to-yellow-700" },
 };
 
 /**

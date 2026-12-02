@@ -41,8 +41,9 @@ import type { Connect4View } from "@/lib/games/connect4/module";
 import type { DominoView } from "@/lib/games/domino/module";
 import type { End, Tile } from "@/lib/games/domino/rules";
 import type { DungeonView } from "@/lib/games/dungeon/module";
+import { MONSTER } from "@/lib/games/dungeon/rules";
 import type { TicTacToeView } from "@/lib/games/tictactoe/module";
-import { BOT_LABEL } from "@/lib/games/types";
+import { BOT_LABEL, type Side } from "@/lib/games/types";
 import type { PlayerView } from "@/lib/server/games";
 
 /** Sala de espera: el código bien grande y dos formas de pasarlo. */
@@ -163,6 +164,72 @@ function Waiting({ message }: { message: string }) {
   );
 }
 
+/**
+ * Por qué acabó una partida de mazmorra: quién cayó y ante qué, y lo que
+ * llevaba cada uno. «La mazmorra os ha vencido» a secas no explicaba nada.
+ */
+function DungeonSummary({ game, you }: { game: DungeonView; you: Side }) {
+  const last = game.last;
+  const yo = game.you.hp <= 0;
+  const otro = game.rival.hp <= 0;
+  // El monstruo que dio el último golpe a ese lado en la ronda final.
+  const verdugo = (lado: Side) => {
+    const b = [...(last?.bites ?? [])].reverse().find((x) => x.who === lado);
+    return b ? MONSTER[b.kind].name : null;
+  };
+  const yoLado = you;
+  const otroLado: Side = you === "host" ? "guest" : "host";
+  let causa = "";
+  if (yo) {
+    const m = game.coop ? verdugo(yoLado) : null;
+    causa = m
+      ? `Caíste ante ${m}.`
+      : game.coop
+        ? "Caíste."
+        : last?.hit?.what === "hero"
+          ? "El rival acabó contigo."
+          : "Caíste ante los monstruos.";
+  } else if (otro) {
+    const m = game.coop ? verdugo(otroLado) : null;
+    causa = game.coop
+      ? m
+        ? `Tu compañero cayó ante ${m}.`
+        : "Tu compañero cayó."
+      : "Acabaste con el rival.";
+  } else if (game.explore) {
+    causa = `Descubristeis el ${Math.floor(game.explored * 100)} % de la mazmorra.`;
+  } else if (game.coop) {
+    causa =
+      game.you.gold + game.rival.gold >= game.goal
+        ? `Reunisteis ${game.you.gold + game.rival.gold} de oro.`
+        : game.turnsLeft <= 0
+          ? "Se acabaron los turnos antes de llegar a la meta."
+          : "No quedaba botín para llegar a la meta.";
+  } else {
+    const porque =
+      game.turnsLeft <= 0 ? "Se acabaron los turnos" : "No quedaba botín";
+    causa =
+      game.you.gold !== game.rival.gold
+        ? `${porque}: gana quien más oro tiene.`
+        : game.you.xp !== game.rival.xp
+          ? `${porque} y empatasteis a oro: decide la experiencia (tú ${game.you.xp} · rival ${game.rival.xp}).`
+          : game.you.hp !== game.rival.hp
+            ? `${porque} y empatasteis a oro y experiencia: decide la vida.`
+            : `${porque} y quedasteis iguales en oro, experiencia y vida: empate.`;
+  }
+  const dato = game.coop
+    ? game.explore
+      ? `Descubierto ${Math.floor(game.explored * 100)} % · oro ${game.you.gold + game.rival.gold}`
+      : `Oro del equipo ${game.you.gold + game.rival.gold} · meta ${game.goal}`
+    : `Oro: tú ${game.you.gold} · rival ${game.rival.gold}`;
+  return (
+    <div className="relative mt-3 flex flex-col gap-0.5 text-sm">
+      <p className="text-foam/80">{causa}</p>
+      <p className="text-foam/55 tabular-nums">{dato}</p>
+    </div>
+  );
+}
+
 /** Reparte la partida en curso al componente del juego elegido. */
 function ActiveGame({
   view,
@@ -219,7 +286,11 @@ function ActiveGame({
     );
   }
 
-  if (view.game === "dungeon" || view.game === "dungeon_coop") {
+  if (
+    view.game === "dungeon" ||
+    view.game === "dungeon_coop" ||
+    view.game === "dungeon_explore"
+  ) {
     return (
       <Dungeon
         view={view}
@@ -410,7 +481,7 @@ export default function GameClient({ code }: { code: string }) {
         </div>
         {view.botLevel ? (
           <Chip>
-            <LuBot className="size-3.5 text-sky-300" /> Bot ·{" "}
+            <LuBot className="size-3.5 text-sky-300" aria-label="Bot" />{" "}
             {BOT_LABEL[view.botLevel]}
           </Chip>
         ) : (
@@ -473,6 +544,12 @@ export default function GameClient({ code }: { code: string }) {
               {view.game && <GameIcon id={view.game} size="sm" />}
               {view.gameName}
             </p>
+            {view.game?.startsWith("dungeon") && view.gameView ? (
+              <DungeonSummary
+                game={view.gameView as DungeonView}
+                you={view.you}
+              />
+            ) : null}
             <div className="relative mt-6">
               <Scoreboard
                 tally={view.game ? view.scores[view.game] : undefined}

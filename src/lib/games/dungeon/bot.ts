@@ -1,6 +1,8 @@
 import {
   CELLS,
   CHEST_GOLD,
+  GEM_GOLD,
+  STASH_GOLD,
   damage,
   defOf,
   edgeOf,
@@ -22,7 +24,7 @@ import {
 } from "@/lib/games/dungeon/state";
 import type { BotLevel, Side } from "@/lib/games/types";
 
-const RUIDO: Record<BotLevel, number> = { easy: 30, medium: 12, hard: 0.01 };
+const RUIDO: Record<BotLevel, number> = { easy: 45, medium: 14, hard: 0.01 };
 
 /**
  * El bot de la mazmorra. Trabaja sobre `viewFor`, la misma vista que recibe
@@ -33,7 +35,11 @@ const RUIDO: Record<BotLevel, number> = { easy: 30, medium: 12, hard: 0.01 };
  * puerta, cargar contra un enemigo— por lo que gana, lo que le cuesta en vida
  * y lo cerca que le deja de lo siguiente que merece la pena.
  */
-export function dungeonBot(state: DungeonState, side: Side, level: BotLevel): DungeonMove | null {
+export function dungeonBot(
+  state: DungeonState,
+  side: Side,
+  level: BotLevel,
+): DungeonMove | null {
   const view = viewFor(state, side);
   const me = view.you;
 
@@ -41,15 +47,23 @@ export function dungeonBot(state: DungeonState, side: Side, level: BotLevel): Du
     .map(Number)
     .filter((c) => c !== me.pos);
   const objetivos = Object.keys(view.targets).map(Number);
-  const opciones: DungeonMove[] = [...destinos, ...objetivos].map((to) => ({ type: "act", to }));
+  const opciones: DungeonMove[] = [...destinos, ...objetivos].map((to) => ({
+    type: "act",
+    to,
+  }));
   if (opciones.length === 0) return { type: "wait" };
 
   const experto = level === "hard";
   const lejos = distanciaAMetas(view, experto);
 
   let mejor: DungeonMove = { type: "wait" };
-  // Quedarse quieto casi nunca compensa, pero es mejor que suicidarse.
-  let mejorNota = -5;
+  // Quedarse quieto casi nunca compensa, pero es mejor que suicidarse. En
+  // exploración, con poca vida y nada encima, esperar es descansar: cura 2.
+  const tocado = view.coop && me.hp <= me.maxHp * 0.45;
+  const acosado = view.cells.some(
+    (c, i) => c.monster && manhattan(i, me.pos) <= 3,
+  );
+  let mejorNota = view.explore && tocado && !acosado ? 12 : -5;
   for (const op of opciones) {
     if (op.type !== "act") continue;
     // El ruido es lo que separa los niveles: el fácil se despista mucho —pero
@@ -66,11 +80,17 @@ export function dungeonBot(state: DungeonState, side: Side, level: BotLevel): Du
 }
 
 /** Monstruos que morderían a quien acabase en esa casilla, salvo el que se indique. */
-function mordiscos(view: DungeonView, at: number, def: number, salvo = -1): number {
+function mordiscos(
+  view: DungeonView,
+  at: number,
+  def: number,
+  salvo = -1,
+): number {
   let total = 0;
   for (const n of neighbors(at)) {
     const m = view.cells[n].monster;
-    if (m && n !== salvo && passable(edgeOf(view, at, n))) total += damage(MONSTER[m.kind].atk, def);
+    if (m && n !== salvo && passable(edgeOf(view, at, n)))
+      total += damage(MONSTER[m.kind].atk, def);
   }
   return total;
 }
@@ -86,14 +106,19 @@ function distanciaAMetas(view: DungeonView, experto: boolean): number[] {
   const metas: number[] = [];
   cells.forEach((c, i) => {
     if (!c.known || c.monster) return;
-    if (c.item && (c.item !== "potion" || you.hp <= you.maxHp - 3)) metas.push(i);
+    if (c.item && (c.item !== "potion" || you.hp <= you.maxHp - 3))
+      metas.push(i);
     for (const n of neighbors(i)) {
       const borde = edgeOf(view, i, n);
       // Terreno por alumbrar, o una puerta cerrada: detrás está lo bueno.
       if (!cells[n].known && borde !== WALL) metas.push(i);
       // Un monstruo es botín con dientes: sólo se busca con vida de sobra.
       const m = cells[n].monster;
-      if (m && passable(borde) && you.hp > damage(MONSTER[m.kind].atk, def) * 2 + (experto ? 2 : 0)) {
+      if (
+        m &&
+        passable(borde) &&
+        you.hp > damage(MONSTER[m.kind].atk, def) * 2 + (experto ? 2 : 0)
+      ) {
         metas.push(i);
       }
     }
@@ -114,7 +139,12 @@ function distanciaAMetas(view: DungeonView, experto: boolean): number[] {
   return dist;
 }
 
-function valorar(view: DungeonView, to: number, lejos: number[], experto: boolean): number {
+function valorar(
+  view: DungeonView,
+  to: number,
+  lejos: number[],
+  experto: boolean,
+): number {
   const { cells, you, rival } = view;
   const ataque = to in view.targets;
   const camino = pathTo(view.reach, ataque ? view.targets[to] : to);
@@ -133,12 +163,29 @@ function valorar(view: DungeonView, to: number, lejos: number[], experto: boolea
       // hay algo detrás se queda en el umbral, así que se cuenta desde ahí.
       nota += 9;
       if (hp <= 4) nota -= experto ? 14 : 6;
+      // En equipo, tocado no se abren puertas nuevas: lo que salga os mata
+      // a los dos.
+      if (view.coop && hp <= you.maxHp * 0.45) nota -= 25;
       break;
     }
     fin = paso;
     const item = cells[paso].item;
+    // En equipo, lo que el compañero tiene más cerca se le deja: si no, el
+    // bot se lo comía todo y la persona se quedaba sin subir de nivel.
+    if (
+      item &&
+      view.coop &&
+      rival.pos !== null &&
+      manhattan(paso, rival.pos) < manhattan(paso, you.pos) &&
+      item !== "potion"
+    ) {
+      nota -= 6;
+    }
     if (item === "gold") nota += 10;
     else if (item === "chest") nota += CHEST_GOLD * 10;
+    else if (item === "gem") nota += GEM_GOLD * 10;
+    else if (item === "stash") nota += STASH_GOLD * 10;
+    else if (item === "coffer") nota += 32;
     else if (item === "sword") {
       nota += 14;
       atk += 1;
@@ -169,7 +216,8 @@ function valorar(view: DungeonView, to: number, lejos: number[], experto: boolea
       if (atk >= monstruo.hp) {
         muerto = to;
         // El oro cuenta para ganar; la experiencia, para poder con lo siguiente.
-        nota += MONSTER[monstruo.kind].gold * 10 + 6 + MONSTER[monstruo.kind].xp * 2;
+        nota +=
+          MONSTER[monstruo.kind].gold * 10 + 6 + MONSTER[monstruo.kind].xp * 2;
       } else {
         nota += atk * 2;
       }
@@ -197,7 +245,9 @@ function valorar(view: DungeonView, to: number, lejos: number[], experto: boolea
       const m = c.monster;
       if (!m || i === muerto) return;
       const d = manhattan(fin, i);
-      if (d > 1 && d <= MONSTER[m.kind].speed + 1) {
+      // Acabar al alcance de un monstruo despierto es un golpe casi seguro.
+      const alcance = MONSTER[m.kind].speed + 1;
+      if (d > 1 && d <= alcance) {
         const golpe = damage(MONSTER[m.kind].atk, def);
         if (golpe >= hp - golpes) nota -= 300;
         else nota -= golpe * (hp - golpes <= 5 ? 5 : 2);
@@ -210,8 +260,18 @@ function valorar(view: DungeonView, to: number, lejos: number[], experto: boolea
     if (aTiro && damage(rival.atk, def) >= hp - golpes) nota -= 200;
   }
 
-  // Y que el sitio donde acaba le deje cerca de lo siguiente.
-  if (lejos[fin] !== Infinity) nota -= lejos[fin] * 0.9;
+  if (view.coop) {
+    // Tocado, sólo se pelea para rematar: si no, se busca al compañero.
+    if (ataque && hp <= you.maxHp * 0.45 && muerto === -1) nota -= 15;
+  }
+
+  // Y que el sitio donde acaba le deje cerca de lo siguiente. Se mide lo que
+  // se acerca desde donde está: medido en absoluto, con la meta lejos todas
+  // las jugadas puntuaban peor que esperar y el bot se quedaba quieto.
+  if (lejos[fin] !== Infinity) {
+    const ahora = lejos[you.pos] === Infinity ? lejos[fin] : lejos[you.pos];
+    nota -= (lejos[fin] - ahora) * 0.9;
+  }
 
   return nota;
 }
