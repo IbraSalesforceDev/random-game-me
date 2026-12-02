@@ -5,6 +5,13 @@ import {
   CELLS,
   CHASE,
   CHEST_GOLD,
+  cofre,
+  DROP,
+  EXPLORE_GOAL,
+  GEM_GOLD,
+  STASH_GOLD,
+  TERRITORIAL,
+  TURNS_EXPLORE,
   damage,
   defOf,
   DOOR,
@@ -17,7 +24,9 @@ import {
   levelFor,
   LEVELS,
   lit,
+  manhattan,
   MONSTER,
+  type MonsterKind,
   neighbors,
   passable,
   pathTo,
@@ -51,8 +60,19 @@ function reveal(seen: number[], edges: Edges, from: number) {
 
 /** Quedan monedas, cofre o monstruos: todavía hay botín por el que pelear. */
 const hayBotin = (s: DungeonState) =>
-  s.items.some((it) => it === "gold" || it === "chest") ||
-  s.monsters.some(Boolean);
+  s.items.some(
+    (it) =>
+      it === "gold" ||
+      it === "chest" ||
+      it === "gem" ||
+      it === "coffer" ||
+      it === "stash",
+  ) || s.monsters.some(Boolean);
+
+/** Parte del mapa que el equipo ha descubierto. */
+const descubierto = (s: DungeonState) =>
+  s.seen.host.reduce((n, v, i) => n + (v || s.seen.guest[i] ? 1 : 0), 0) /
+  CELLS;
 
 /**
  * Turno de los monstruos, sólo en cooperativo. El que haya quedado a la luz
@@ -68,13 +88,31 @@ function monstruosActuan(s: DungeonState, last: LastTurn) {
   const turno = s.monsters.flatMap((m, i) => (m ? [i] : []));
   for (const desde of turno) {
     const m = s.monsters[desde];
-    if (!m) continue;
-    if (luz.has(desde)) m.awake = true;
-    if (!m.awake) continue;
+    if (!m || m.hidden) continue;
+    // Recién salido de una emboscada: da tiempo a reaccionar.
+    if (m.fresh) {
+      m.fresh = false;
+      continue;
+    }
+    // Al veros por primera vez se despierta, y esa ronda la gasta en eso: ni
+    // se mueve ni pega. Si no, abrir una puerta a una sala llena era recibir
+    // todos los golpes de golpe, sin margen para reaccionar.
+    if (!m.awake) {
+      if (luz.has(desde)) m.awake = true;
+      continue;
+    }
 
+    // Los territoriales no salen de su sala. Si alguno viviera en el pasillo
+    // (hoy no pasa), sólo se alejaría tres pasos de donde está.
+    const sala = s.room?.[desde];
+    const suyo = (c: number) =>
+      !TERRITORIAL.has(m.kind) ||
+      sala === undefined ||
+      (sala === -1 ? manhattan(c, desde) <= 3 : s.room?.[c] === sala);
     const alcance = flood(
       desde,
-      (a, b) => passable(edgeOf(s, a, b)) && !s.monsters[b] && !heroeEn(b),
+      (a, b) =>
+        passable(edgeOf(s, a, b)) && !s.monsters[b] && !heroeEn(b) && suyo(b),
       CHASE,
     );
     // La casilla más cercana desde la que pegar a alguien.
@@ -107,20 +145,39 @@ function monstruosActuan(s: DungeonState, last: LastTurn) {
       const who = aTiro[0];
       const dmg = damage(MONSTER[m.kind].atk, defOf(s.heroes[who]));
       s.heroes[who].hp -= dmg;
+      s.heroes[who].bitten = true;
       last.bites.push({ kind: m.kind, dmg, who });
       if (who === last.side) last.hurt += dmg;
     }
   }
 }
 
-const makeDungeon = (coop: boolean) =>
-  defineGame<DungeonState, DungeonMove>({
-    id: coop ? "dungeon_coop" : "dungeon",
-    name: coop ? "Mazmorra en equipo" : "Mazmorra",
-    emoji: coop ? "🛡️" : "🗝️",
-    tagline: coop
-      ? `Juntos contra la mazmorra: reunid ${TEAM_GOAL} de oro sin que caiga ninguno.`
-      : "Duelo a oscuras: saquea más que tu rival… o acaba con él.",
+type Mode = "duel" | "coop" | "explore";
+
+const makeDungeon = (mode: Mode) => {
+  // La exploración se juega como el modo en equipo, sin reloj ni meta de oro.
+  const coop = mode !== "duel";
+  const explore = mode === "explore";
+  return defineGame<DungeonState, DungeonMove>({
+    id:
+      mode === "duel"
+        ? "dungeon"
+        : mode === "coop"
+          ? "dungeon_coop"
+          : "dungeon_explore",
+    name:
+      mode === "duel"
+        ? "Mazmorra · Duelo"
+        : mode === "coop"
+          ? "Mazmorra · En equipo"
+          : "Mazmorra · Exploración",
+    emoji: mode === "duel" ? "🗝️" : mode === "coop" ? "🛡️" : "🔦",
+    tagline:
+      mode === "coop"
+        ? `Juntos contra la mazmorra: reunid ${TEAM_GOAL} de oro sin que caiga ninguno.`
+        : mode === "explore"
+          ? "Sin prisa y en equipo: descubrid la mazmorra entera y subid de nivel."
+          : "Duelo a oscuras: saquea más que tu rival… o acaba con él.",
     cooperative: coop,
     ...(coop
       ? { teamOutcome: (state: DungeonState) => state.result ?? null }
@@ -155,9 +212,12 @@ const makeDungeon = (coop: boolean) =>
         ...board,
         heroes: { host: hero(salida.host), guest: hero(salida.guest) },
         seen,
-        turnsLeft: { host: TURNS, guest: TURNS },
+        turnsLeft: explore
+          ? { host: TURNS_EXPLORE, guest: TURNS_EXPLORE }
+          : { host: TURNS, guest: TURNS },
         last: null,
         ...(coop ? { coop: true } : {}),
+        ...(explore ? { explore: true } : {}),
       };
     },
 
@@ -189,6 +249,38 @@ const makeDungeon = (coop: boolean) =>
       const alumbrar = (from: number) => {
         reveal(s.seen[side], s, from);
         if (s.coop) reveal(s.seen[rivalSide], s, from);
+      };
+      /** Suma experiencia y aplica en el acto las mejoras de cada nivel que cruce. */
+      const ganarXp = (n: number) => {
+        const antes = levelFor(me.xp);
+        me.xp += n;
+        for (let k = antes; k < levelFor(me.xp); k++) {
+          const mejora = LEVELS[k];
+          me.atk += mejora.atk ?? 0;
+          me.def += mejora.def ?? 0;
+          me.maxHp += mejora.hp ?? 0;
+          me.hp += mejora.hp ?? 0;
+          last.levelUp = k + 1;
+        }
+      };
+      /**
+       * Si la casilla es de una sala con emboscada, salen sus monstruos: se
+       * dejan ver y, en equipo, ya vienen despiertos. Devuelve si saltó.
+       */
+      const emboscada = (cell: number): boolean => {
+        const sala = s.room?.[cell] ?? -1;
+        if (sala < 0) return false;
+        const salen: MonsterKind[] = [];
+        s.monsters.forEach((m, i) => {
+          if (m?.hidden && s.room?.[i] === sala) {
+            m.hidden = false;
+            m.awake = true;
+            m.fresh = true;
+            salen.push(m.kind);
+          }
+        });
+        if (salen.length) last.trap = salen;
+        return salen.length > 0;
       };
       const last: LastTurn = {
         side,
@@ -239,10 +331,18 @@ const makeDungeon = (coop: boolean) =>
           const acecha = s.monsters[paso];
           if (acecha) {
             last.ambush = acecha.kind;
+            // El que espera tras la puerta tampoco golpea en su primera ronda.
+            if (s.coop) {
+              acecha.awake = true;
+              acecha.fresh = true;
+            }
+            emboscada(paso);
             break;
           }
           me.pos = paso;
           alumbrar(paso);
+          // Entrar en una sala con emboscada la hace saltar, y el paso se corta.
+          if (emboscada(paso)) break;
           const item = s.items[paso];
           if (item === "gold") {
             me.gold += 1;
@@ -264,6 +364,23 @@ const makeDungeon = (coop: boolean) =>
             last.haste = true;
           } else if (item === "ward") {
             last.ward = true;
+          } else if (item === "gem") {
+            me.gold += GEM_GOLD;
+            last.gold += GEM_GOLD;
+            last.found = "gem";
+          } else if (item === "stash") {
+            me.gold += STASH_GOLD;
+            last.gold += STASH_GOLD;
+            last.found = "stash";
+          } else if (item === "coffer") {
+            const dentro = cofre(paso);
+            me.gold += dentro.gold;
+            last.gold += dentro.gold;
+            const cura = Math.min(dentro.heal, me.maxHp - me.hp);
+            me.hp += cura;
+            last.healed += cura;
+            if (dentro.ward) last.ward = true;
+            last.found = "coffer";
           }
           s.items[paso] = null;
         }
@@ -274,28 +391,38 @@ const makeDungeon = (coop: boolean) =>
         if (objetivo && !last.bumped && !last.ambush && aTiro) {
           const monstruo = s.monsters[to];
           if (monstruo) {
-            monstruo.hp -= me.atk;
+            const golpe = me.atk;
+            monstruo.hp -= golpe;
             const muerto = monstruo.hp <= 0;
             if (muerto) {
               s.monsters[to] = null;
+              // Los grandes dejan algo en el suelo, para quien llegue antes.
+              const suelta = DROP[monstruo.kind];
+              if (suelta) {
+                // Si ya había algo en su casilla, cae en una libre de al lado.
+                const donde = [to, ...neighbors(to)].find(
+                  (c) =>
+                    !s.items[c] &&
+                    !s.monsters[c] &&
+                    // Ni bajo un héroe: sólo se recoge al entrar en la casilla.
+                    (c === to ||
+                      (c !== s.heroes.host.pos && c !== s.heroes.guest.pos)) &&
+                    (c === to || passable(edgeOf(s, to, c))),
+                );
+                if (donde !== undefined) {
+                  s.items[donde] = suelta;
+                  last.drop = suelta;
+                }
+              }
               me.gold += MONSTER[monstruo.kind].gold;
               last.gold += MONSTER[monstruo.kind].gold;
               // La experiencia es de quien da el golpe final. Si con ella se
               // cruza un nivel, la mejora entra en el acto.
-              const antes = levelFor(me.xp);
-              me.xp += MONSTER[monstruo.kind].xp;
-              for (let n = antes; n < levelFor(me.xp); n++) {
-                const mejora = LEVELS[n];
-                me.atk += mejora.atk ?? 0;
-                me.def += mejora.def ?? 0;
-                me.maxHp += mejora.hp ?? 0;
-                me.hp += mejora.hp ?? 0;
-                last.levelUp = n + 1;
-              }
+              ganarXp(MONSTER[monstruo.kind].xp);
             }
             last.hit = {
               what: monstruo.kind,
-              dmg: me.atk,
+              dmg: golpe,
               killed: muerto,
               at: to,
             };
@@ -316,6 +443,17 @@ const makeDungeon = (coop: boolean) =>
       if (last.haste) me.haste = BUFF_TURNS;
       if (last.ward) me.ward = BUFF_TURNS;
 
+      // En exploración no hay prisa: quien no recibió ningún golpe en la ronda
+      // anterior recupera un punto de vida. Esperar sirve para descansar. Los
+      // monstruos pegan al cerrar la ronda, así que eso se apunta en el héroe
+      // y se mira en su siguiente turno.
+      if (s.explore) {
+        // Esperar es descansar de verdad: cura el doble.
+        const cura = move?.type === "wait" ? 2 : 1;
+        if (!me.bitten && me.hp > 0) me.hp = Math.min(me.maxHp, me.hp + cura);
+        me.bitten = false;
+      }
+
       if (s.coop) {
         // Los monstruos actúan una vez por ronda, cuando ya han movido los
         // dos: si lo hicieran tras cada héroe pegarían el doble y no habría
@@ -326,11 +464,22 @@ const makeDungeon = (coop: boolean) =>
         // turno pegado y sin un muro o una puerta cerrada de por medio.
         for (const n of neighbors(me.pos)) {
           const m = s.monsters[n];
-          if (m && passable(edgeOf(s, me.pos, n)))
+          if (m && !m.hidden && !m.fresh && passable(edgeOf(s, me.pos, n)))
             last.hurt += damage(MONSTER[m.kind].atk, defOf(me));
         }
         me.hp -= last.hurt;
+        // Los de la emboscada ya han tenido su respiro.
+        for (const x of s.monsters) if (x?.fresh) x.fresh = false;
       }
+      // En exploración el tesoro también enseña: cada 2 de oro, 1 de
+      // experiencia. Si no, el oro se acumulaba sin servir para nada.
+      if (s.explore && last.gold > 0) {
+        // Se cuenta sobre el total, para que las monedas sueltas también sumen.
+        const xp =
+          Math.floor(me.gold / 3) - Math.floor((me.gold - last.gold) / 3);
+        if (xp > 0) ganarXp(xp);
+      }
+
       last.at = me.pos;
       s.last = last;
       s.turnsLeft[side] -= 1;
@@ -348,7 +497,11 @@ const makeDungeon = (coop: boolean) =>
         // turnos antes de reunir el oro.
         const agotados = s.turnsLeft.host <= 0 && s.turnsLeft.guest <= 0;
         if (me.hp <= 0 || rival.hp <= 0) s.result = "lost";
-        else if (me.gold + rival.gold >= TEAM_GOAL) s.result = "won";
+        else if (s.explore) {
+          // Sin reloj: se gana al descubrir casi todo el mapa.
+          if (descubierto(s) >= EXPLORE_GOAL) s.result = "won";
+          else if (agotados) s.result = "lost";
+        } else if (me.gold + rival.gold >= TEAM_GOAL) s.result = "won";
         else if (agotados || !hayBotin(s)) s.result = "lost";
         if (s.result) return fin(null);
         return {
@@ -366,7 +519,11 @@ const makeDungeon = (coop: boolean) =>
       // Sin turnos o sin botín, gana quien más oro lleve encima.
       const agotado = s.turnsLeft.host <= 0 && s.turnsLeft.guest <= 0;
       if (agotado || !hayBotin(s)) {
-        const diff = me.gold - rival.gold;
+        // Gana quien más oro tenga; a igualdad, quien más experiencia, y
+        // luego quien más vida conserve. Con el mapa en espejo los empates a
+        // oro eran frecuentes.
+        const diff =
+          me.gold - rival.gold || me.xp - rival.xp || me.hp - rival.hp;
         return fin(diff === 0 ? null : diff > 0 ? side : rivalSide);
       }
 
@@ -379,6 +536,8 @@ const makeDungeon = (coop: boolean) =>
       };
     },
   });
+};
 
-export const dungeon = makeDungeon(false);
-export const dungeonCoop = makeDungeon(true);
+export const dungeon = makeDungeon("duel");
+export const dungeonCoop = makeDungeon("coop");
+export const dungeonExplore = makeDungeon("explore");

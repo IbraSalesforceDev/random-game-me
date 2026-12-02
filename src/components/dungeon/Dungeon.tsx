@@ -12,6 +12,11 @@ import {
   GiPlantRoots,
   GiStonePile,
   GiBroadsword,
+  GiChest,
+  GiCutDiamond,
+  GiSpiderAlt,
+  GiSwapBag,
+  GiTroll,
   GiCheckedShield,
   GiGoblinHead,
   GiHealthPotion,
@@ -23,6 +28,7 @@ import {
   GiRat,
   GiDeathSkull,
   GiCrestedHelmet,
+  GiTorch,
   GiTwoCoins,
   GiVisoredHelm,
   GiWingfoot,
@@ -34,6 +40,7 @@ import TurnBanner from "@/components/TurnBanner";
 import type { DungeonView } from "@/lib/games/dungeon/module";
 import {
   type Furniture,
+  EXPLORE_GOAL,
   AJAR,
   defOf,
   DOOR,
@@ -48,6 +55,9 @@ import {
   W,
   WALL,
   WARD_DEF,
+  GEM_GOLD,
+  STASH_GOLD,
+  POTION_HEAL,
 } from "@/lib/games/dungeon/rules";
 import type { LastTurn } from "@/lib/games/dungeon/state";
 import type { Side } from "@/lib/games/types";
@@ -76,6 +86,28 @@ function buzz(pattern: number | number[]) {
  * cosa lleva su color para distinguirla de un vistazo en casillas pequeñas.
  */
 type Glyph = { Icon: IconType; color: string };
+/** Plural de cada monstruo, para «dos ratas te golpean». */
+const PLURAL: Record<MonsterKind, string> = {
+  rat: "ratas",
+  spider: "arañas",
+  goblin: "goblins",
+  skeleton: "esqueletos",
+  orc: "orcos",
+  troll: "troles",
+};
+/** Nombre de cada cosa, para leerla en voz alta. */
+const ITEM_NAME: Record<Item, string> = {
+  gold: "oro",
+  chest: "cofre del tesoro",
+  potion: "poción",
+  sword: "espada",
+  shield: "escudo",
+  haste: "botas",
+  ward: "amuleto",
+  gem: "gema",
+  coffer: "cofre",
+  stash: "alijo",
+};
 const ITEM: Record<Item, Glyph> = {
   gold: {
     Icon: GiTwoCoins,
@@ -87,6 +119,12 @@ const ITEM: Record<Item, Glyph> = {
   shield: { Icon: GiCheckedShield, color: "text-indigo-300" },
   haste: { Icon: GiWingfoot, color: "text-cyan-300" },
   ward: { Icon: GiMagicShield, color: "text-violet-300" },
+  gem: {
+    Icon: GiCutDiamond,
+    color: "text-emerald-300 drop-shadow-[0_0_6px_rgba(110,231,183,0.6)]",
+  },
+  coffer: { Icon: GiChest, color: "text-amber-500" },
+  stash: { Icon: GiSwapBag, color: "text-[#b07a45]" },
 };
 /**
  * Suelos: piedra clara en los pasillos y en cada sala un color y un dibujo
@@ -268,9 +306,11 @@ function decorFor(i: number) {
 
 const BEAST: Record<MonsterKind, Glyph> = {
   rat: { Icon: GiRat, color: "text-amber-600" },
+  spider: { Icon: GiSpiderAlt, color: "text-fuchsia-400" },
   goblin: { Icon: GiGoblinHead, color: "text-lime-400" },
   skeleton: { Icon: GiDeathSkull, color: "text-slate-200" },
   orc: { Icon: GiOrcHead, color: "text-orange-400" },
+  troll: { Icon: GiTroll, color: "text-[#8fb3a3]" },
 };
 const YOU: Glyph = { Icon: GiVisoredHelm, color: "text-emerald-300" };
 const RIVAL: Glyph = { Icon: GiBlackKnightHelm, color: "text-rose-300" };
@@ -296,7 +336,11 @@ function relato(last: LastTurn, you: Side, coop: boolean): string {
   }
 
   if (mine) {
-    if (last.ambush)
+    if (last.trap?.length)
+      partes.push(
+        `¡emboscada! salen ${last.trap.map((k) => MONSTER[k].name).join(" y ")}`,
+      );
+    else if (last.ambush)
       partes.push(`abres la puerta y te espera ${MONSTER[last.ambush].name}`);
     else if (last.opened) partes.push("abres una puerta");
     if (last.bumped) partes.push("te topas con el rival a oscuras");
@@ -314,6 +358,17 @@ function relato(last: LastTurn, you: Side, coop: boolean): string {
         `¡subes a nivel ${last.levelUp}! ${LEVELS[last.levelUp - 1].perk}`,
       );
     }
+    if (last.drop)
+      partes.push(
+        last.drop === "potion"
+          ? "suelta una poción"
+          : last.drop === "gem"
+            ? "suelta una gema"
+            : "deja un cofre",
+      );
+    if (last.found === "gem") partes.push("¡una gema!");
+    if (last.found === "stash") partes.push("encuentras un alijo");
+    if (last.found === "coffer") partes.push("abres un cofre");
     if (last.gold) partes.push(`+${last.gold} de oro`);
     if (last.healed) partes.push(`+${last.healed} de vida`);
     if (last.sword) partes.push("espada: +1 de ataque");
@@ -324,7 +379,11 @@ function relato(last: LastTurn, you: Side, coop: boolean): string {
       partes.push(`amuleto: +${WARD_DEF} de defensa durante 3 turnos`);
   } else {
     // El turno de tu compañero, contado en corto.
-    if (last.hit?.killed && last.hit.what !== "hero") {
+    if (last.trap?.length) {
+      partes.push(
+        `¡emboscada! a tu compañero le salen ${last.trap.map((k) => MONSTER[k].name).join(" y ")}`,
+      );
+    } else if (last.hit?.killed && last.hit.what !== "hero") {
       partes.push(`tu compañero acaba con ${MONSTER[last.hit.what].name}`);
     } else if (last.gold)
       partes.push(`tu compañero recoge ${last.gold} de oro`);
@@ -332,15 +391,36 @@ function relato(last: LastTurn, you: Side, coop: boolean): string {
   }
 
   if (coop) {
-    // Los monstruos mueven al cerrar la ronda: a quién han alcanzado.
-    const suma = (who: Side) =>
-      (last.bites ?? [])
-        .filter((b) => b.who === who)
-        .reduce((n, b) => n + b.dmg, 0);
-    const ami = suma(you);
-    const alOtro = suma(you === "host" ? "guest" : "host");
-    if (ami) partes.push(`los monstruos te golpean: −${ami} de vida`);
-    if (alOtro) partes.push(`golpean a tu compañero: −${alOtro}`);
+    // Los monstruos mueven al cerrar la ronda: quién ha pegado a quién,
+    // con nombre, que «los monstruos te golpean» no decía de quién huir.
+    const golpes = (who: Side) => {
+      const de = (last.bites ?? []).filter((b) => b.who === who);
+      const dmg = de.reduce((n, b) => n + b.dmg, 0);
+      // «dos ratas», no «la rata», si pegan dos del mismo tipo.
+      const cuenta = new Map<string, number>();
+      for (const b of de) cuenta.set(b.kind, (cuenta.get(b.kind) ?? 0) + 1);
+      const quienes = [...cuenta].map(([k, n]) =>
+        n === 1
+          ? MONSTER[k as MonsterKind].name
+          : `${n} ${PLURAL[k as MonsterKind]}`,
+      );
+      return { dmg, quienes };
+    };
+    const ami = golpes(you);
+    const alOtro = golpes(you === "host" ? "guest" : "host");
+    if (ami.dmg) {
+      const varios = ami.quienes.length > 1;
+      const nombres = ami.quienes.join(" y ");
+      partes.push(
+        `${nombres} ${varios || /^\d/.test(nombres) ? "te golpean" : "te golpea"}: −${ami.dmg} de vida`,
+      );
+    }
+    if (alOtro.dmg) {
+      const varios = alOtro.quienes.length > 1;
+      partes.push(
+        `${alOtro.quienes.join(" y ")} ${varios || /^\d/.test(alOtro.quienes[0]) ? "golpean" : "golpea"} a tu compañero: −${alOtro.dmg}`,
+      );
+    }
   } else if (last.hurt) {
     partes.push(`te muerden: −${last.hurt} de vida`);
   }
@@ -470,15 +550,20 @@ export default function Dungeon({
   // Dependencias sueltas a propósito: con el objeto de la vista saltaría en
   // cada sondeo y no dejaría arrastrar el mapa para mirar.
   const yo = game.you.pos;
+  const primera = useRef(true);
   useEffect(() => {
     const el = viewRef.current;
     if (!el) return;
+    // La primera vez, de golpe: animada, durante un segundo se veía el
+    // rincón opuesto del mapa, todo negro.
+    const salto = primera.current ? "instant" : "smooth";
+    primera.current = false;
     const x = girado ? W - 1 - (yo % W) : yo % W;
     const y = girado ? H - 1 - Math.floor(yo / W) : Math.floor(yo / W);
     el.scrollTo({
       left: x * cell - (el.clientWidth - cell) / 2,
       top: y * cell - (el.clientHeight - cell) / 2,
-      behavior: "smooth",
+      behavior: salto,
     });
   }, [yo, cell, girado, view.yourTurn]);
 
@@ -531,12 +616,32 @@ export default function Dungeon({
   const texto = last ? relato(last, view.you, coop) : "";
   const malo = Boolean(
     last &&
-    (coop
-      ? last.bites?.some((b) => b.who === view.you)
-      : last.side !== view.you
-        ? last.hit?.what === "hero"
-        : last.hurt > 0),
+    (last.trap?.length ||
+      (coop
+        ? last.bites?.some((b) => b.who === view.you)
+        : last.side !== view.you
+          ? last.hit?.what === "hero"
+          : last.hurt > 0)),
   );
+  // Los dos mensajes anteriores al actual, para no perderse lo que pasó.
+  const claveTexto = `${last?.side}-${game.turnsLeft}-${game.you.hp}-${game.you.gold}-${game.rival.hp}`;
+  const [historial, setHistorial] = useState<{ k: string; t: string }[]>([]);
+  const previo = useRef<{ k: string; t: string } | null>(null);
+  useEffect(() => {
+    if (!texto) return;
+    const antes = previo.current;
+    if (antes && antes.k !== claveTexto) {
+      // Sin repetir: «te muerden −1» dos veces seguidas parecía un fallo.
+      setHistorial((h) =>
+        antes.t === texto || h[0]?.t === antes.t
+          ? h
+          : [antes, ...h].slice(0, 2),
+      );
+    }
+    previo.current = { k: claveTexto, t: texto };
+    // `claveTexto` cambia con cada turno: es la señal de mensaje nuevo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claveTexto]);
   const OTRO = coop ? ALLY : RIVAL;
   const oroEquipo = game.you.gold + game.rival.gold;
 
@@ -546,7 +651,9 @@ export default function Dungeon({
         {view.yourTurn ? (
           <>
             <YOU.Icon className={`size-5 shrink-0 ${YOU.color}`} aria-hidden />
-            Tu turno · te quedan {game.turnsLeft}
+            {game.explore
+              ? `Tu turno · ${Math.floor(game.explored * 100)} % descubierto`
+              : `Tu turno · te quedan ${game.turnsLeft}`}
           </>
         ) : (
           <>
@@ -561,7 +668,28 @@ export default function Dungeon({
         <Stats title={coop ? "Compañero" : "Rival"} hero={game.rival} />
       </div>
 
-      {coop && (
+      {game.explore && (
+        <div className="-mt-1 flex items-center gap-2.5 px-1">
+          <GiTorch className="shrink-0 text-base text-amber-300" />
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full min-w-1.5 rounded-full bg-amber-300 transition-all duration-500"
+              style={{
+                width: `${Math.min(100, (game.explored * 100) / EXPLORE_GOAL)}%`,
+              }}
+            />
+          </div>
+          <span className="shrink-0 text-sm font-bold tabular-nums">
+            {Math.floor(game.explored * 100)} %
+            <span className="font-medium text-foam/50">
+              {" "}
+              · meta {Math.round(EXPLORE_GOAL * 100)} %
+            </span>
+          </span>
+        </div>
+      )}
+
+      {coop && !game.explore && (
         <div className="-mt-1 flex items-center gap-2.5 px-1">
           <GiTwoCoins className="shrink-0 text-base text-yellow-400" />
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
@@ -580,7 +708,7 @@ export default function Dungeon({
 
       {texto && (
         <p
-          key={`${last?.side}-${game.turnsLeft}-${game.you.hp}-${game.you.gold}`}
+          key={claveTexto}
           className={[
             "flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-center text-sm font-medium",
             // Mismo lenguaje que el resto de avisos: tintado con borde. El
@@ -594,6 +722,17 @@ export default function Dungeon({
           {texto}
         </p>
       )}
+      {/* Lo anterior, en pequeño: el turno del compañero tapaba al instante
+          lo que te acababa de pasar a ti. */}
+      {/* Alto fijo de dos líneas, haya historial o no: si no, el tablero
+          saltaba arriba y abajo en cada turno. */}
+      <div className="-mt-1 flex h-9 flex-col justify-start gap-0.5 overflow-hidden px-2 text-center text-xs leading-tight text-foam/45">
+        {historial.map((h) => (
+          <p key={h.k} className="truncate">
+            {h.t}
+          </p>
+        ))}
+      </div>
 
       {/* La viñeta va encima de la cámara y no se desplaza con el mapa: oscurece
           los bordes como si la antorcha no llegara hasta allí. */}
@@ -645,7 +784,13 @@ export default function Dungeon({
                     type="button"
                     disabled={!paso && !blanco}
                     onClick={() => send(() => onAct(i))}
-                    aria-label={`Casilla ${i}`}
+                    aria-label={`Casilla ${i}${
+                      cell.monster
+                        ? `: ${MONSTER[cell.monster.kind].name}`
+                        : cell.item
+                          ? `: ${ITEM_NAME[cell.item]}`
+                          : ""
+                    }`}
                     data-k={cell.known ? "floor" : "unknown"}
                     className={[
                       "relative grid aspect-square place-items-center transition-colors duration-300",
@@ -837,7 +982,7 @@ export default function Dungeon({
       )}
 
       {/* Bestiario: con cuatro monstruos ya no se recuerdan de memoria. */}
-      <div className="grid grid-cols-4 gap-1.5 text-[0.7rem] text-foam/60">
+      <div className="grid grid-cols-3 gap-1.5 text-[0.7rem] text-foam/60">
         {(Object.keys(BEAST) as MonsterKind[]).map((kind) => {
           const { Icon, color } = BEAST[kind];
           return (
@@ -874,12 +1019,27 @@ export default function Dungeon({
           Arrastra el mapa para mirar.{" "}
           <GiWingfoot className="inline text-cyan-300" /> botas: +{HASTE_STEPS}{" "}
           pasos · <GiMagicShield className="inline text-violet-300" /> amuleto:
-          +{WARD_DEF} defensa (3 turnos cada uno). Matar da experiencia: nivel
-          2, {LEVELS[1].perk}; nivel 3, {LEVELS[2].perk}; nivel 4,{" "}
-          {LEVELS[3].perk}.{" "}
+          +{WARD_DEF} defensa (3 turnos cada uno). Matar da experiencia
+          {game.explore ? " (y aquí también el oro: 1 por cada 3)" : ""}:{" "}
+          {LEVELS.slice(1)
+            .map((l, k) => `nivel ${k + 2}, ${l.perk}`)
+            .join("; ")}
+          . Tesoros: <GiTwoCoins className="inline text-amber-300" /> moneda 1
+          de oro, <GiCutDiamond className="inline text-emerald-300" /> gema{" "}
+          {GEM_GOLD}, <GiSwapBag className="inline text-[#b07a45]" /> alijo{" "}
+          {STASH_GOLD}, <GiChest className="inline text-amber-500" /> cofre
+          (oro, curación o amuleto),{" "}
+          <GiHealthPotion className="inline text-pink-400" /> poción +
+          {POTION_HEAL} de vida. Algunas salas esconden una emboscada, y
+          esqueletos, orcos y troles sueltan botín al caer.
           {coop
-            ? `Los monstruos que os ven os persiguen y pegan al acabar cada ronda; no abren puertas. Reunid ${game.goal} de oro entre los dos sin que caiga ninguno.`
-            : "Los monstruos golpean si acabas el turno a su lado sin un muro por medio. Gana quien más oro tenga… o quien quede en pie."}
+            ? " Estos tres guardan su sala y no salen de ella: siempre se puede huir. Un monstruo que os ve por primera vez gasta esa ronda en despertarse."
+            : ""}{" "}
+          {game.explore
+            ? `Sin límite de turnos: descubrid el ${Math.round(EXPLORE_GOAL * 100)} % de la mazmorra sin que caiga ninguno. Los monstruos que os ven os persiguen. Si una ronda no os golpean, recuperáis 1 de vida; esperando, 2.`
+            : coop
+              ? `Los monstruos que os ven os persiguen y pegan al acabar cada ronda; no abren puertas. Reunid ${game.goal} de oro entre los dos sin que caiga ninguno.`
+              : "Los monstruos golpean si acabas el turno a su lado sin un muro por medio. Gana quien más oro tenga (a igualdad, más experiencia)… o quien quede en pie."}
           <span className="mt-2 block text-foam/40">
             Iconos: game-icons.net (CC BY 3.0)
           </span>
