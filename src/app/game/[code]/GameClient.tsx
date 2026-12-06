@@ -26,6 +26,7 @@ import Checkers from "@/components/checkers/Checkers";
 import Connect4 from "@/components/connect4/Connect4";
 import Domino from "@/components/domino/Domino";
 import Dungeon from "@/components/dungeon/Dungeon";
+import { Medallion, TokenDefs, WoodPanel } from "@/components/dungeon/Token";
 import GameIcon from "@/components/GameIcon";
 import GamePicker from "@/components/GamePicker";
 import Scoreboard from "@/components/Scoreboard";
@@ -224,8 +225,10 @@ function DungeonSummary({ game, you }: { game: DungeonView; you: Side }) {
     : `Oro: tú ${game.you.gold} · rival ${game.rival.gold}`;
   return (
     <div className="relative mt-3 flex flex-col gap-0.5 text-sm">
-      <p className="text-foam/80">{causa}</p>
-      <p className="text-foam/55 tabular-nums">{dato}</p>
+      <p className="font-display text-[0.8rem] text-balance text-[#e8d5a8]/80">
+        {causa}
+      </p>
+      <p className="font-display text-[#d4a94f] tabular-nums">{dato}</p>
     </div>
   );
 }
@@ -352,6 +355,15 @@ const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 type Outcome = { Icon: IconType; title: string; tone: string; glow: string };
 
+/**
+ * Botones de la pantalla final en la mazmorra. Se aplican sobre la variante
+ * «ghost», que no trae fondo propio con el que pelearse.
+ */
+const MADERA_BTN =
+  "bg-linear-to-b from-[#7a4a22] to-[#3a200c] text-[#f7e3a1]! font-display tracking-wide ring-1 ring-[#d4a94f]/70 shadow-[0_10px_24px_-10px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.2)]";
+const MADERA_BTN_OSCURA =
+  "bg-linear-to-b from-[#2e1d10] to-[#1a100a] text-[#e8d5a8]! font-display tracking-wide ring-1 ring-inset ring-[#d4a94f]/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]";
+
 const OUTCOME: Record<"won" | "lost" | "draw", Outcome> = {
   won: {
     Icon: GiLaurelsTrophy,
@@ -459,27 +471,142 @@ export default function GameClient({ code }: { code: string }) {
     ? (view.cooperative ? TEAM_OUTCOME : OUTCOME)[view.outcome]
     : null;
 
+  // La mazmorra viste toda la pantalla de madera y latón mientras se juega.
+  const mazmorra =
+    view.status !== "choosing" && Boolean(view.game?.startsWith("dungeon"));
+
+  // Lo de dentro de la tarjeta final: igual en todos los juegos, sólo cambia
+  // el marco (madera en la mazmorra, cristal en el resto).
+  const resultado = outcome && (
+    <>
+      {/* Resplandor del color del resultado detrás del icono. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 -top-24 h-64"
+        style={{
+          background: `radial-gradient(closest-side, ${mazmorra ? "rgba(214,169,79,0.3)" : outcome.glow}, transparent)`,
+        }}
+      />
+      {mazmorra ? (
+        // La misma ficha pintada del tablero, en grande.
+        <span className="animate-pop relative mx-auto block size-24">
+          <TokenDefs />
+          <Medallion
+            Icon={outcome.Icon}
+            paint={
+              view.outcome === "won"
+                ? "gold"
+                : view.outcome === "lost"
+                  ? "red"
+                  : "steel"
+            }
+            frame={view.outcome === "lost" ? "iron" : "wood"}
+            className="size-full drop-shadow-[0_6px_14px_rgba(0,0,0,0.7)]"
+          />
+        </span>
+      ) : (
+        <span
+          className={`animate-pop relative mx-auto grid size-24 place-items-center rounded-full ring-1 ring-inset ${outcome.tone}`}
+        >
+          <outcome.Icon className="size-12" />
+        </span>
+      )}
+      <h1
+        className={
+          mazmorra
+            ? "relative mt-5 font-display text-3xl font-bold text-[#f3dfae]"
+            : "relative mt-5 text-3xl font-semibold tracking-tight"
+        }
+      >
+        {outcome.title}
+      </h1>
+      <p
+        className={`relative mt-1.5 flex items-center justify-center gap-2 ${mazmorra ? "font-display text-sm text-[#e8d5a8]/70" : "text-foam/60"}`}
+      >
+        {view.game && !mazmorra && <GameIcon id={view.game} size="sm" />}
+        {view.gameName}
+      </p>
+      {view.game?.startsWith("dungeon") && view.gameView ? (
+        <DungeonSummary game={view.gameView as DungeonView} you={view.you} />
+      ) : null}
+      <div className="relative mt-6">
+        <Scoreboard
+          tally={view.game ? view.scores[view.game] : undefined}
+          team={view.cooperative}
+          theme={mazmorra ? "dungeon" : "app"}
+        />
+      </div>
+    </>
+  );
+
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-4 pb-8">
+    <main
+      data-theme={mazmorra ? "dungeon" : undefined}
+      className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-4 pb-8"
+    >
       <header className="flex items-center gap-3">
         <Link
           href="/"
           aria-label="Salir"
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-white/[0.05] text-foam/70 ring-1 ring-inset ring-white/10 transition hover:text-foam active:scale-95"
+          className={`grid size-10 shrink-0 place-items-center rounded-full ring-1 ring-inset transition active:scale-95 ${
+            mazmorra
+              ? "bg-[#1d140d] text-[#e8d5a8] ring-[#8a6a2a]/60 hover:text-[#f7e3a1]"
+              : "bg-white/[0.05] text-foam/70 ring-white/10 hover:text-foam"
+          }`}
         >
           <LuChevronLeft className="size-5" />
         </Link>
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          {view.game && view.status !== "choosing" && (
-            <GameIcon id={view.game} size="sm" />
+          {view.game &&
+            view.status !== "choosing" &&
+            (mazmorra ? (
+              // Engastado en un aro de latón, a juego con las fichas.
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-linear-to-br from-[#fff1b8] via-[#d4a94f] to-[#6b4a12] p-[2px] shadow-[0_2px_6px_rgba(0,0,0,0.7)]">
+                <GameIcon
+                  id={view.game}
+                  size="sm"
+                  className="size-full! rounded-full! from-[#7a4a22]! to-[#2e1a0a]! text-[#f7d77a]! ring-1 ring-black/60"
+                />
+              </span>
+            ) : (
+              <GameIcon id={view.game} size="sm" />
+            ))}
+          {mazmorra && view.gameName ? (
+            // Dos líneas: «Mazmorra» de rótulo y el modo debajo, que en una
+            // sola con letra de inscripción no cabía.
+            <span className="flex min-w-0 flex-col leading-none">
+              <span className="font-display text-[0.6rem] font-bold tracking-[0.18em] text-[#d4a94f] uppercase">
+                Mazmorra
+              </span>
+              <span className="truncate font-display text-[1.05rem] font-bold text-[#f3dfae]">
+                {view.gameName.split(" · ").pop()}
+              </span>
+            </span>
+          ) : (
+            <span className="truncate font-semibold tracking-tight">
+              {view.status === "choosing" || !view.gameName
+                ? "Piques"
+                : view.gameName}
+            </span>
           )}
-          <span className="truncate font-semibold tracking-tight">
-            {view.status === "choosing" || !view.gameName
-              ? "Piques"
-              : view.gameName}
-          </span>
         </div>
-        {view.botLevel ? (
+        {mazmorra ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1d140d] px-2.5 py-1 font-display text-xs font-bold text-[#e8d5a8] ring-1 ring-inset ring-[#8a6a2a]/60">
+            {view.botLevel ? (
+              <>
+                <LuBot className="size-3.5 text-[#d4a94f]" aria-label="Bot" />{" "}
+                {BOT_LABEL[view.botLevel]}
+              </>
+            ) : (
+              <>
+                <span className="text-[#e8d5a8]/55">Sala</span>
+                <span className="font-mono font-semibold tracking-wider">
+                  {view.code}
+                </span>
+              </>
+            )}
+          </span>
+        ) : view.botLevel ? (
           <Chip>
             <LuBot className="size-3.5 text-sky-300" aria-label="Bot" />{" "}
             {BOT_LABEL[view.botLevel]}
@@ -523,47 +650,27 @@ export default function GameClient({ code }: { code: string }) {
 
       {view.status === "finished" && outcome && (
         <div className="flex flex-col gap-3">
-          <Panel className="animate-rise relative overflow-hidden px-6 pt-9 pb-6 text-center">
-            {/* Resplandor del color del resultado detrás del icono. */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-x-0 -top-24 h-64"
-              style={{
-                background: `radial-gradient(closest-side, ${outcome.glow}, transparent)`,
-              }}
-            />
-            <span
-              className={`animate-pop relative mx-auto grid size-24 place-items-center rounded-full ring-1 ring-inset ${outcome.tone}`}
+          {mazmorra ? (
+            <WoodPanel
+              big
+              className="animate-rise"
+              inner="relative overflow-hidden px-6 pt-9 pb-6 text-center"
             >
-              <outcome.Icon className="size-12" />
-            </span>
-            <h1 className="relative mt-5 text-3xl font-semibold tracking-tight">
-              {outcome.title}
-            </h1>
-            <p className="relative mt-1.5 flex items-center justify-center gap-2 text-foam/60">
-              {view.game && <GameIcon id={view.game} size="sm" />}
-              {view.gameName}
-            </p>
-            {view.game?.startsWith("dungeon") && view.gameView ? (
-              <DungeonSummary
-                game={view.gameView as DungeonView}
-                you={view.you}
-              />
-            ) : null}
-            <div className="relative mt-6">
-              <Scoreboard
-                tally={view.game ? view.scores[view.game] : undefined}
-                team={view.cooperative}
-              />
-            </div>
-          </Panel>
+              {resultado}
+            </WoodPanel>
+          ) : (
+            <Panel className="animate-rise relative overflow-hidden px-6 pt-9 pb-6 text-center">
+              {resultado}
+            </Panel>
+          )}
 
           {/* Las dos primeras se quedan en la sala; salir se separa y se avisa. */}
           <Button
+            variant={mazmorra ? "ghost" : "primary"}
             onClick={() =>
               guard(async () => setView(await requestRematch(code, true)))
             }
-            className="animate-rise w-full justify-start px-5 text-left [animation-delay:80ms]"
+            className={`animate-rise w-full justify-start px-5 text-left [animation-delay:80ms] ${mazmorra ? MADERA_BTN : ""}`}
           >
             <LuRotateCcw className="size-5 shrink-0" />
             <span className="flex flex-col">
@@ -574,16 +681,20 @@ export default function GameClient({ code }: { code: string }) {
             </span>
           </Button>
           <Button
-            variant="secondary"
+            variant={mazmorra ? "ghost" : "secondary"}
             onClick={() =>
               guard(async () => setView(await requestRematch(code)))
             }
-            className="animate-rise w-full justify-start px-5 text-left [animation-delay:130ms]"
+            className={`animate-rise w-full justify-start px-5 text-left [animation-delay:130ms] ${mazmorra ? MADERA_BTN_OSCURA : ""}`}
           >
-            <LuLayoutGrid className="size-5 shrink-0 text-foam/70" />
+            <LuLayoutGrid
+              className={`size-5 shrink-0 ${mazmorra ? "text-[#d4a94f]" : "text-foam/70"}`}
+            />
             <span className="flex flex-col">
               Cambiar de juego
-              <span className="text-sm font-medium text-foam/55">
+              <span
+                className={`text-sm font-medium ${mazmorra ? "text-[#e8d5a8]/55" : "text-foam/55"}`}
+              >
                 Volvéis a elegir
               </span>
             </span>
@@ -591,7 +702,7 @@ export default function GameClient({ code }: { code: string }) {
 
           <Link
             href="/"
-            className="mt-1 py-3 text-center text-sm text-foam/60 underline decoration-foam/20 underline-offset-4 transition hover:text-foam/70"
+            className={`mt-1 py-3 text-center text-sm underline underline-offset-4 transition ${mazmorra ? "font-display text-[#e8d5a8]/60 decoration-[#8a6a2a]/50 hover:text-[#e8d5a8]/80" : "text-foam/60 decoration-foam/20 hover:text-foam/70"}`}
           >
             {view.botLevel
               ? "Volver al inicio"

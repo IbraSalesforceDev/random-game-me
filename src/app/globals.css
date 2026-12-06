@@ -24,6 +24,7 @@
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: var(--font-cinzel), Georgia, serif;
 }
 
 html,
@@ -246,4 +247,18 @@ button {
   .animate-ping {
     animation: none;
   }
+}
+
+/*
+ * Tema de la mazmorra: mientras se juega, la página entera pasa a madera
+ * oscura y penumbra cálida, a juego con las fichas pintadas.
+ */
+html:has(main[data-theme="dungeon"]) {
+  background:
+    radial-gradient(48rem 30rem at 50% -8%, rgba(214, 150, 70, 0.2), transparent 65%) no-repeat,
+    radial-gradient(ellipse at 50% 0%, #2a1d12, #0e0905 70%) no-repeat,
+    #0e0905;
+}
+html:has(main[data-theme="dungeon"]) body::before {
+  display: none;
 }
