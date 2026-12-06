@@ -35,6 +35,14 @@ import {
   GiWoodenDoor,
 } from "react-icons/gi";
 import FurnitureArt from "@/components/dungeon/FurnitureArt";
+import {
+  Medallion,
+  OrnateBar,
+  PaintedGlyph,
+  type Paint,
+  TokenDefs,
+  WoodPanel,
+} from "@/components/dungeon/Token";
 import Thinking from "@/components/Thinking";
 import TurnBanner from "@/components/TurnBanner";
 import type { DungeonView } from "@/lib/games/dungeon/module";
@@ -62,7 +70,6 @@ import {
 import type { LastTurn } from "@/lib/games/dungeon/state";
 import type { Side } from "@/lib/games/types";
 import type { PlayerView } from "@/lib/server/games";
-import { buttonClass } from "@/components/ui";
 
 type Props = {
   view: PlayerView;
@@ -85,7 +92,7 @@ function buzz(pattern: number | number[]) {
  * Iconos de game-icons.net (CC BY 3.0), de aire tablero de mazmorras. Cada
  * cosa lleva su color para distinguirla de un vistazo en casillas pequeñas.
  */
-type Glyph = { Icon: IconType; color: string };
+type Glyph = { Icon: IconType; color: string; paint: Paint };
 /** Plural de cada monstruo, para «dos ratas te golpean». */
 const PLURAL: Record<MonsterKind, string> = {
   rat: "ratas",
@@ -112,19 +119,21 @@ const ITEM: Record<Item, Glyph> = {
   gold: {
     Icon: GiTwoCoins,
     color: "text-amber-300 drop-shadow-[0_0_6px_rgba(252,211,77,0.55)]",
+    paint: "gold",
   },
-  chest: { Icon: GiLockedChest, color: "text-amber-400" },
-  potion: { Icon: GiHealthPotion, color: "text-pink-400" },
-  sword: { Icon: GiBroadsword, color: "text-sky-300" },
-  shield: { Icon: GiCheckedShield, color: "text-indigo-300" },
-  haste: { Icon: GiWingfoot, color: "text-cyan-300" },
-  ward: { Icon: GiMagicShield, color: "text-violet-300" },
+  chest: { Icon: GiLockedChest, color: "text-amber-400", paint: "gold" },
+  potion: { Icon: GiHealthPotion, color: "text-pink-400", paint: "pink" },
+  sword: { Icon: GiBroadsword, color: "text-sky-300", paint: "steel" },
+  shield: { Icon: GiCheckedShield, color: "text-indigo-300", paint: "sky" },
+  haste: { Icon: GiWingfoot, color: "text-cyan-300", paint: "teal" },
+  ward: { Icon: GiMagicShield, color: "text-violet-300", paint: "violet" },
   gem: {
     Icon: GiCutDiamond,
     color: "text-emerald-300 drop-shadow-[0_0_6px_rgba(110,231,183,0.6)]",
+    paint: "emerald",
   },
-  coffer: { Icon: GiChest, color: "text-amber-500" },
-  stash: { Icon: GiSwapBag, color: "text-[#b07a45]" },
+  coffer: { Icon: GiChest, color: "text-amber-500", paint: "steel" },
+  stash: { Icon: GiSwapBag, color: "text-[#b07a45]", paint: "brown" },
 };
 /**
  * Suelos: piedra clara en los pasillos y en cada sala un color y un dibujo
@@ -136,7 +145,7 @@ const NOISE = "url('/noise.svg')";
 const FLOOR: React.CSSProperties[] = [
   // Pasillo: losas de piedra clara.
   {
-    backgroundColor: "#8b929c",
+    backgroundColor: "#8f8678",
     backgroundImage: `${NOISE}, linear-gradient(135deg, rgba(255,255,255,0.12), rgba(0,0,0,0.12))`,
     backgroundSize: "160px 160px, 100% 100%",
   },
@@ -154,7 +163,7 @@ const FLOOR: React.CSSProperties[] = [
   },
   // Verde agua.
   {
-    backgroundColor: "#4e7b78",
+    backgroundColor: "#5a6f66",
     backgroundImage: `linear-gradient(rgba(0,0,0,0.18) 1px, transparent 1px), ${NOISE}`,
     backgroundSize: "100% 50%, 160px 160px",
   },
@@ -172,7 +181,7 @@ const FLOOR: React.CSSProperties[] = [
   },
   // Lila pizarra en damero.
   {
-    backgroundColor: "#767a96",
+    backgroundColor: "#7a7484",
     backgroundImage: `repeating-conic-gradient(rgba(255,255,255,0.1) 0 25%, transparent 0 50%), ${NOISE}`,
     backgroundSize: "50% 50%, 160px 160px",
   },
@@ -190,18 +199,18 @@ const FLOOR: React.CSSProperties[] = [
  */
 const CORRIDOR: React.CSSProperties[] = [
   {
-    backgroundColor: "#5c626b",
+    backgroundColor: "#5a5045",
     backgroundImage: `${NOISE}`,
     backgroundSize: "160px 160px",
   },
   {
-    backgroundColor: "#585e67",
+    backgroundColor: "#544a40",
     backgroundImage: `linear-gradient(rgba(0,0,0,0.22) 1px, transparent 1px), ${NOISE}`,
     backgroundSize: "100% 50%, 160px 160px",
     backgroundPosition: "0 50%, 0 0",
   },
   {
-    backgroundColor: "#60666f",
+    backgroundColor: "#5f5548",
     backgroundImage: `linear-gradient(90deg, rgba(0,0,0,0.22) 1px, transparent 1px), ${NOISE}`,
     backgroundSize: "50% 100%, 160px 160px",
     backgroundPosition: "50% 0, 0 0",
@@ -251,6 +260,9 @@ function FurnitureSlice({
     left: `${-sx * 100}%`,
     top: `${-sy * 100}%`,
     transform: vuelta ? "rotate(180deg)" : undefined,
+    // Sombra al pie: el mueble se levanta del suelo como las fichas. Una sola
+    // sombra; dos por trozo de mueble eran demasiadas capas en el móvil.
+    filter: "drop-shadow(0 2px 0 rgba(0,0,0,0.45))",
   };
   return (
     <span
@@ -305,21 +317,27 @@ function decorFor(i: number) {
 }
 
 const BEAST: Record<MonsterKind, Glyph> = {
-  rat: { Icon: GiRat, color: "text-amber-600" },
-  spider: { Icon: GiSpiderAlt, color: "text-fuchsia-400" },
-  goblin: { Icon: GiGoblinHead, color: "text-lime-400" },
-  skeleton: { Icon: GiDeathSkull, color: "text-slate-200" },
-  orc: { Icon: GiOrcHead, color: "text-orange-400" },
-  troll: { Icon: GiTroll, color: "text-[#8fb3a3]" },
+  rat: { Icon: GiRat, color: "text-amber-600", paint: "fur" },
+  spider: { Icon: GiSpiderAlt, color: "text-fuchsia-400", paint: "purple" },
+  goblin: { Icon: GiGoblinHead, color: "text-lime-400", paint: "green" },
+  skeleton: { Icon: GiDeathSkull, color: "text-slate-200", paint: "bone" },
+  orc: { Icon: GiOrcHead, color: "text-orange-400", paint: "orange" },
+  troll: { Icon: GiTroll, color: "text-[#8fb3a3]", paint: "moss" },
 };
-const YOU: Glyph = { Icon: GiVisoredHelm, color: "text-emerald-300" };
-const RIVAL: Glyph = { Icon: GiBlackKnightHelm, color: "text-rose-300" };
-const ALLY: Glyph = { Icon: GiCrestedHelmet, color: "text-sky-300" };
-/** Aro del color de cada héroe: la ficha se reconoce aunque el icono sea pequeño. */
-const TOKEN_RING: Record<"you" | "rival" | "ally", string> = {
-  you: "ring-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.55)]",
-  rival: "ring-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.5)]",
-  ally: "ring-sky-300 shadow-[0_0_10px_rgba(125,211,252,0.5)]",
+const YOU: Glyph = {
+  Icon: GiVisoredHelm,
+  color: "text-emerald-300",
+  paint: "emerald",
+};
+const RIVAL: Glyph = {
+  Icon: GiBlackKnightHelm,
+  color: "text-rose-300",
+  paint: "red",
+};
+const ALLY: Glyph = {
+  Icon: GiCrestedHelmet,
+  color: "text-sky-300",
+  paint: "sky",
 };
 
 /** Cuenta en una frase lo último que pasó, desde el punto de vista de quien mira. */
@@ -436,52 +454,56 @@ function Stats({ title, hero }: { title: string; hero: Omit<Hero, "pos"> }) {
   const siguiente = LEVELS[nivel];
   const base = LEVELS[nivel - 1].xp;
   return (
-    <div className="flex flex-1 flex-col gap-0.5 rounded-2xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08] px-2.5 py-2">
-      <span className="flex items-center justify-between text-[0.7rem] font-semibold uppercase tracking-wide text-foam/50">
-        <span>
-          {title}{" "}
-          <span className="text-amber-300 normal-case">· nv {nivel}</span>
+    <WoodPanel className="flex-1">
+      <div className="flex flex-col gap-0.5 px-2.5 py-2">
+        <span className="flex items-center justify-between font-display text-[0.7rem] font-bold uppercase tracking-wider text-[#e8d5a8]/80">
+          <span>
+            {title}{" "}
+            <span className="text-amber-300 normal-case">· nv {nivel}</span>
+          </span>
+          {/* Potenciadores activos, con los turnos que les quedan. */}
+          <span className="flex gap-1.5 normal-case tabular-nums">
+            {hero.haste > 0 && (
+              <span className="flex items-center gap-0.5 text-cyan-300">
+                <PaintedGlyph Icon={GiWingfoot} paint="teal" />
+                <span className="sr-only">botas, turnos</span> {hero.haste}
+              </span>
+            )}
+            {hero.ward > 0 && (
+              <span className="flex items-center gap-0.5 text-violet-300">
+                <PaintedGlyph Icon={GiMagicShield} paint="violet" />
+                <span className="sr-only">amuleto, turnos</span> {hero.ward}
+              </span>
+            )}
+          </span>
         </span>
-        {/* Potenciadores activos, con los turnos que les quedan. */}
-        <span className="flex gap-1.5 normal-case tabular-nums">
-          {hero.haste > 0 && (
-            <span className="flex items-center gap-0.5 text-cyan-300">
-              <GiWingfoot /> {hero.haste}
-            </span>
-          )}
-          {hero.ward > 0 && (
-            <span className="flex items-center gap-0.5 text-violet-300">
-              <GiMagicShield /> {hero.ward}
-            </span>
-          )}
+        <span className="flex items-center justify-between font-display text-sm font-bold text-[#f3dfae] tabular-nums">
+          <span className={`${dato} ${hero.hp <= 4 ? "text-hit" : ""}`}>
+            <PaintedGlyph Icon={GiHearts} paint="red" />
+            <span className="sr-only">vida</span> {Math.max(0, hero.hp)}
+          </span>
+          <span className={dato}>
+            <PaintedGlyph Icon={GiBroadsword} paint="steel" />
+            <span className="sr-only">ataque</span> {hero.atk}
+          </span>
+          <span className={`${dato} ${hero.ward > 0 ? "text-violet-300" : ""}`}>
+            <PaintedGlyph Icon={GiCheckedShield} paint="sky" />
+            <span className="sr-only">defensa</span> {defOf(hero)}
+          </span>
+          <span className={dato}>
+            <PaintedGlyph Icon={GiTwoCoins} paint="gold" />
+            <span className="sr-only">oro</span> {hero.gold}
+          </span>
         </span>
-      </span>
-      <span className="flex items-center justify-between text-sm font-bold tabular-nums">
-        <span className={`${dato} ${hero.hp <= 4 ? "text-hit" : ""}`}>
-          <GiHearts className="text-hit" /> {Math.max(0, hero.hp)}
-        </span>
-        <span className={dato}>
-          <GiBroadsword className="text-sky-300" /> {hero.atk}
-        </span>
-        <span className={`${dato} ${hero.ward > 0 ? "text-violet-300" : ""}`}>
-          <GiCheckedShield className="text-indigo-300" /> {defOf(hero)}
-        </span>
-        <span className={dato}>
-          <GiTwoCoins className="text-yellow-400" /> {hero.gold}
-        </span>
-      </span>
-      {/* Experiencia hacia el siguiente nivel; llena del todo en el último. */}
-      <span className="mt-1 h-1 overflow-hidden rounded-full bg-white/10">
-        <span
-          className="block h-full rounded-full bg-amber-300 transition-all duration-500"
-          style={{
-            width: siguiente
-              ? `${((hero.xp - base) * 100) / (siguiente.xp - base)}%`
-              : "100%",
-          }}
+        {/* Experiencia hacia el siguiente nivel; llena del todo en el último. */}
+        <OrnateBar
+          tone="xp"
+          className="mx-1 mt-1.5"
+          label="Experiencia hacia el siguiente nivel"
+          value={siguiente ? (hero.xp - base) / (siguiente.xp - base) : 1}
         />
-      </span>
-    </div>
+      </div>
+    </WoodPanel>
   );
 }
 
@@ -505,16 +527,18 @@ const VIEW_H = 10;
 function edgeStyle(kind: number, vertical: boolean): React.CSSProperties {
   const largo = vertical ? "180deg" : "90deg";
   const ancho = vertical ? "90deg" : "180deg";
-  const piedra = `repeating-linear-gradient(${largo}, #a8a29e 0 46%, #57534e 46% 50%), linear-gradient(${ancho}, rgba(255,255,255,0.28), rgba(0,0,0,0.3))`;
+  // Sillares con bisel: cara clara arriba, canto oscuro abajo y juntas de mortero.
+  const piedra = `repeating-linear-gradient(${largo}, transparent 0 46%, #241e18 46% 50%), linear-gradient(${ancho}, #a89c86, #786e5e 55%, #463e33)`;
   if (kind === WALL)
     return {
       background: piedra,
-      backgroundBlendMode: "multiply",
-      boxShadow: "0 3px 5px rgba(0,0,0,0.6)",
+      boxShadow:
+        "inset 0 1px 0 rgba(255,236,200,0.25), 0 0 0 0.5px #1a1510, 0 2px 0 #2a241d, 0 4px 6px rgba(0,0,0,0.55)",
     };
   if (kind === DOOR)
     return {
-      background: `linear-gradient(${largo}, #a8a29e 0 14%, transparent 14% 86%, #a8a29e 86%), repeating-linear-gradient(${ancho}, #a8743a 0 2px, #6e4a2c 2px 3px)`,
+      // Jambas de piedra, dos herrajes de hierro y tablones con veta.
+      background: `linear-gradient(${largo}, #8f8471 0 14%, transparent 14% 86%, #8f8471 86%), linear-gradient(${largo}, transparent 0 30%, #2b2b2b 30% 36%, transparent 36% 64%, #2b2b2b 64% 70%, transparent 70%), linear-gradient(${ancho}, #7a5230, #5a3a20)`,
       boxShadow: "0 0 0 1px rgba(28,20,13,0.85), 0 3px 5px rgba(0,0,0,0.6)",
     };
   return { background: "#6e4a2c", boxShadow: "0 0 0 1px rgba(28,20,13,0.85)" };
@@ -535,6 +559,8 @@ export default function Dungeon({
 
   const viewRef = useRef<HTMLDivElement>(null);
   const [cell, setCell] = useState(32);
+  // Roca de más alrededor del mapa: casilla y media por lado.
+  const margen = Math.round(cell * 1.5);
   useEffect(() => {
     const el = viewRef.current;
     if (!el) return;
@@ -561,11 +587,11 @@ export default function Dungeon({
     const x = girado ? W - 1 - (yo % W) : yo % W;
     const y = girado ? H - 1 - Math.floor(yo / W) : Math.floor(yo / W);
     el.scrollTo({
-      left: x * cell - (el.clientWidth - cell) / 2,
-      top: y * cell - (el.clientHeight - cell) / 2,
+      left: margen + x * cell - (el.clientWidth - cell) / 2,
+      top: margen + y * cell - (el.clientHeight - cell) / 2,
       behavior: salto,
     });
-  }, [yo, cell, girado, view.yourTurn]);
+  }, [yo, cell, margen, girado, view.yourTurn]);
 
   const hadTurn = useRef(view.yourTurn);
   useEffect(() => {
@@ -647,10 +673,16 @@ export default function Dungeon({
 
   return (
     <div className="flex flex-col gap-3">
-      <TurnBanner yourTurn={view.yourTurn}>
+      <TokenDefs />
+      <TurnBanner yourTurn={view.yourTurn} theme="dungeon">
         {view.yourTurn ? (
           <>
-            <YOU.Icon className={`size-5 shrink-0 ${YOU.color}`} aria-hidden />
+            <Medallion
+              Icon={YOU.Icon}
+              paint={YOU.paint}
+              frame="you"
+              className="size-6 shrink-0"
+            />
             {game.explore
               ? `Tu turno · ${Math.floor(game.explored * 100)} % descubierto`
               : `Tu turno · te quedan ${game.turnsLeft}`}
@@ -670,18 +702,16 @@ export default function Dungeon({
 
       {game.explore && (
         <div className="-mt-1 flex items-center gap-2.5 px-1">
-          <GiTorch className="shrink-0 text-base text-amber-300" />
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full min-w-1.5 rounded-full bg-amber-300 transition-all duration-500"
-              style={{
-                width: `${Math.min(100, (game.explored * 100) / EXPLORE_GOAL)}%`,
-              }}
-            />
-          </div>
-          <span className="shrink-0 text-sm font-bold tabular-nums">
+          <PaintedGlyph Icon={GiTorch} paint="orange" className="size-5" />
+          <OrnateBar
+            tone="xp"
+            className="mx-1 flex-1"
+            label="Mazmorra descubierta hacia la meta"
+            value={game.explored / EXPLORE_GOAL}
+          />
+          <span className="shrink-0 font-display text-sm font-bold text-[#f3dfae] tabular-nums">
             {Math.floor(game.explored * 100)} %
-            <span className="font-medium text-foam/50">
+            <span className="font-display font-bold text-[#e8d5a8]/60">
               {" "}
               · meta {Math.round(EXPLORE_GOAL * 100)} %
             </span>
@@ -691,44 +721,60 @@ export default function Dungeon({
 
       {coop && !game.explore && (
         <div className="-mt-1 flex items-center gap-2.5 px-1">
-          <GiTwoCoins className="shrink-0 text-base text-yellow-400" />
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-yellow-400 transition-all duration-500"
-              style={{
-                width: `${Math.min(100, (oroEquipo * 100) / game.goal)}%`,
-              }}
-            />
-          </div>
-          <span className="shrink-0 text-sm font-bold tabular-nums">
+          <PaintedGlyph Icon={GiTwoCoins} paint="gold" className="size-5" />
+          <OrnateBar
+            tone="gold"
+            className="mx-1 flex-1"
+            label="Oro del equipo hacia la meta"
+            value={oroEquipo / game.goal}
+          />
+          <span className="shrink-0 font-display text-sm font-bold text-[#f3dfae] tabular-nums">
             {oroEquipo}/{game.goal}
           </span>
         </div>
       )}
 
-      {texto && (
-        <p
-          key={claveTexto}
-          className={[
-            "flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-center text-sm font-medium",
-            // Mismo lenguaje que el resto de avisos: tintado con borde. El
-            // golpe además se sacude, que es lo que lo hace notar.
-            malo
-              ? "animate-alert-hit bg-hit/15 text-red-100 ring-1 ring-inset ring-hit/60"
-              : "animate-alert bg-water/[0.18] text-foam ring-1 ring-inset ring-water/70",
-          ].join(" ")}
-        >
-          {malo && <GiHearts className="shrink-0 text-hit" aria-hidden />}
-          {texto}
-        </p>
-      )}
+      {/* Hueco fijo para el aviso, haya o no: si no, el tablero bajaba de
+          golpe al atacar. */}
+      <div className="flex h-[3.4rem] items-center">
+        {!texto && (
+          <p className="w-full truncate text-center font-display text-[0.7rem] tracking-wide text-[#e8d5a8]/45">
+            {game.explore
+              ? "Nadie ha pisado esto en siglos…"
+              : "Algo se mueve en la oscuridad…"}
+          </p>
+        )}
+        {texto && (
+          <p
+            key={claveTexto}
+            className={[
+              "flex w-full items-center justify-center gap-2 rounded-2xl px-3 py-2 text-center font-display text-[0.8rem] leading-tight font-bold tracking-wide text-balance",
+              // Mismo lenguaje que el resto de avisos: tintado con borde. El
+              // golpe además se sacude, que es lo que lo hace notar.
+              malo
+                ? "animate-alert-hit bg-hit/15 text-red-100 ring-1 ring-inset ring-hit/60"
+                : "animate-alert bg-[#1d140d]/90 text-[#f3dfae] ring-1 ring-inset ring-[#8a6a2a]/60",
+            ].join(" ")}
+          >
+            {malo && <GiHearts className="shrink-0 text-hit" aria-hidden />}
+            <span className="line-clamp-2">{texto}</span>
+          </p>
+        )}
+      </div>
       {/* Lo anterior, en pequeño: el turno del compañero tapaba al instante
           lo que te acababa de pasar a ti. */}
       {/* Alto fijo de dos líneas, haya historial o no: si no, el tablero
           saltaba arriba y abajo en cada turno. */}
-      <div className="-mt-1 flex h-9 flex-col justify-start gap-0.5 overflow-hidden px-2 text-center text-xs leading-tight text-foam/45">
-        {historial.map((h) => (
-          <p key={h.k} className="truncate">
+      <div className="-mt-1 flex h-11 flex-col justify-start gap-0.5 overflow-hidden px-2 text-center font-display text-[0.68rem] leading-tight tracking-wide">
+        {historial.map((h, k) => (
+          <p
+            key={h.k}
+            className={
+              k === 0
+                ? "line-clamp-2 text-[#e8d5a8]/75"
+                : "truncate text-[#e8d5a8]/40"
+            }
+          >
             {h.t}
           </p>
         ))}
@@ -736,29 +782,62 @@ export default function Dungeon({
 
       {/* La viñeta va encima de la cámara y no se desplaza con el mapa: oscurece
           los bordes como si la antorcha no llegara hasta allí. */}
-      <div className="relative -mx-2.5">
+      {/* Marco de madera gruesa con esquinas de latón, como el tablero de un juego de mesa. */}
+      <WoodPanel big className="-mx-2.5" inner="overflow-hidden">
         <div
           ref={viewRef}
           data-camara
-          className="overflow-auto overscroll-contain rounded-2xl border border-white/15 bg-ink shadow-[0_24px_48px_-24px_rgba(0,0,0,0.9)] select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="overflow-auto overscroll-contain rounded-[12px] bg-[#120d09] select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{ height: cell * (coop ? VIEW_H - 1 : VIEW_H) + 6 }}
         >
           {/* Recortado: el resplandor de la antorcha se sale del tablero y, si no,
            alarga la zona desplazable más allá del mapa. */}
           <div
-            // Grano de roca sobre todo el mapa: lo no descubierto se lee como
-            // piedra a oscuras, sin la rejilla que lo hacía parecer una tabla.
-            className="relative overflow-hidden"
+            // Lo no descubierto es roca en penumbra: tierra oscura y cálida con
+            // una bruma que se pinta una sola vez, no una rejilla de tabla.
+            // Margen de roca alrededor: en las esquinas el héroe ya no queda
+            // pegado al marco, y la cámara enseña roca en vez de cortar en seco.
+            className="relative overflow-hidden bg-[#120d09]"
             style={{
-              backgroundImage:
-                "url('/noise.svg'), linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.055) 1px, transparent 1px)",
-              backgroundSize: `160px 160px, ${cell * 2}px ${Math.round(cell * 1.5)}px, ${cell * 3}px ${Math.round(cell * 1.5)}px`,
-              width: W * cell,
-              height: H * cell,
+              width: W * cell + 2 * margen,
+              height: H * cell + 2 * margen,
+              padding: margen,
             }}
           >
+            <svg
+              aria-hidden
+              className="pointer-events-none absolute inset-0 size-full"
+            >
+              {/* Roca: grano fino con manchas, y encima vetas oscuras como
+                  grietas. Se pinta una vez; no se mueve. */}
+              <filter id="dg-bruma" x="0" y="0" width="100%" height="100%">
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency="0.055"
+                  numOctaves="3"
+                  seed="7"
+                />
+                <feColorMatrix values="0 0 0 0 0.24  0 0 0 0 0.17  0 0 0 0 0.11  0 0 0 1.0 -0.15" />
+              </filter>
+              <filter id="dg-grietas" x="0" y="0" width="100%" height="100%">
+                <feTurbulence
+                  type="turbulence"
+                  baseFrequency="0.035"
+                  numOctaves="2"
+                  seed="3"
+                />
+                <feColorMatrix values="0 0 0 0 0.02  0 0 0 0 0.015  0 0 0 0 0.01  0 0 0 -9 1.1" />
+              </filter>
+              <rect width="100%" height="100%" filter="url(#dg-bruma)" />
+              <rect
+                width="100%"
+                height="100%"
+                filter="url(#dg-grietas)"
+                opacity="0.5"
+              />
+            </svg>
             <div
-              className="grid"
+              className="relative grid"
               style={{ gridTemplateColumns: `repeat(${W}, ${cell}px)` }}
             >
               {orden.map((i) => {
@@ -835,47 +914,51 @@ export default function Dungeon({
                           )
                         );
                       })()}
-                    {/* Peana: un disco oscuro con sombra separa la ficha del
-                        suelo dibujado, sea del color que sea. */}
+                    {/* Ficha pintada: aro de madera y pergamino para lo que
+                        se coge, hierro y esmalte rojo para los monstruos. */}
                     {dibujo && (
-                      <span
-                        className={[
-                          "pointer-events-none absolute inset-[9%] rounded-full bg-black/40 shadow-[0_2px_4px_rgba(0,0,0,0.5)]",
-                          // Los monstruos llevan aro rojo: peligro a la vista.
-                          cell.monster ? "ring-1 ring-red-400/70" : "",
-                        ].join(" ")}
-                      />
-                    )}
-                    {dibujo && (
-                      <dibujo.Icon
-                        className={[
-                          "relative size-[72%] drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]",
-                          dibujo.color,
-                          cell.lit ? "" : "opacity-70",
-                        ].join(" ")}
+                      <Medallion
+                        Icon={dibujo.Icon}
+                        paint={dibujo.paint}
+                        frame={cell.monster ? "iron" : "wood"}
+                        dim={!cell.lit}
+                        className="absolute inset-[7%] size-[86%]"
                       />
                     )}
                     {cell.monster && (
-                      <span className="absolute right-[3px] bottom-[3px] rounded-[3px] bg-stone-950/90 px-[2px] text-[0.5rem] leading-tight font-bold text-foam tabular-nums">
+                      <span className="absolute -right-[2%] -bottom-[2%] z-[11] grid min-w-[1.3em] place-items-center rounded-full bg-linear-to-b from-[#c62828] to-[#5c0a0a] px-[2px] text-[0.55rem] leading-[1.35em] font-bold text-white tabular-nums ring-[1.5px] ring-[#e9c46a] shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
                         {cell.monster.hp}
                       </span>
                     )}
                     {umbral && (
-                      <GiWoodenDoor className="size-[70%] text-amber-400" />
+                      <PaintedGlyph
+                        Icon={GiWoodenDoor}
+                        paint="brown"
+                        className="relative size-[66%]"
+                      />
                     )}
                     {/* Un solo marcador: el blanco manda sobre el paso. */}
-                    {(blanco || paso) && (
+                    {(blanco || umbral) && (
                       <span
                         className={[
-                          "pointer-events-none absolute inset-[1px] rounded-[2px] border",
+                          "pointer-events-none absolute inset-[1px] rounded-[2px]",
                           blanco
                             ? "border-2 border-hit"
-                            : umbral
-                              ? "border-amber-400/80"
-                              : "border-emerald-300/45 bg-emerald-300/10",
+                            : "border border-amber-400/80",
                         ].join(" ")}
                       />
                     )}
+                    {/* Paso libre: una runa de latón en el centro, o un filo
+                        fino si encima hay algo que coger. Una rejilla verde
+                        tapaba los suelos pintados. */}
+                    {paso &&
+                      !blanco &&
+                      !umbral &&
+                      (dibujo ? (
+                        <span className="pointer-events-none absolute inset-[1px] rounded-[2px] border border-[#f7d77a]/70" />
+                      ) : (
+                        <span className="pointer-events-none absolute size-[22%] rotate-45 rounded-[2px] bg-linear-to-br from-[#fff3b0] to-[#d4a94f] opacity-85 shadow-[0_0_6px_rgba(247,215,122,0.8)] ring-1 ring-black/50" />
+                      ))}
                     {este > 0 && (
                       <span
                         data-edge={este}
@@ -907,24 +990,31 @@ export default function Dungeon({
 
             {/* Los héroes van en una capa aparte para que se deslicen de una
             casilla a otra en vez de saltar. La luz de tu antorcha va con el tuyo. */}
-            <div className="pointer-events-none absolute inset-0">
+            <div
+              className="pointer-events-none absolute"
+              style={{ inset: margen }}
+            >
               <div
                 className="absolute transition-all duration-500 ease-out"
                 style={{ ...lugar(game.you.pos), ...tam }}
               >
                 <div className="absolute top-1/2 left-1/2 size-[700%] -translate-1/2 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.34)_0%,rgba(251,146,60,0.12)_42%,transparent_68%)]" />
                 <span
+                  role="img"
                   aria-label="tú"
-                  className={`absolute inset-[6%] grid place-items-center rounded-full bg-ink/85 ring-2 ${TOKEN_RING.you}`}
+                  className="absolute inset-[3%]"
                 >
-                  <YOU.Icon
-                    className={`size-[78%] drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)] ${YOU.color}`}
+                  <Medallion
+                    Icon={YOU.Icon}
+                    paint={YOU.paint}
+                    frame="you"
+                    className="size-full drop-shadow-[0_0_6px_rgba(110,231,183,0.6)]"
                   />
                 </span>
                 {last?.side === view.you && (
                   <span
                     key={game.turnsLeft}
-                    className="animate-last-move absolute inset-0 rounded-[2px] border-2 border-foam"
+                    className="animate-last-move absolute inset-[2%] rounded-full border-2 border-[#f7d77a]/85 shadow-[0_0_10px_rgba(247,215,122,0.7)]"
                   />
                 )}
               </div>
@@ -933,18 +1023,24 @@ export default function Dungeon({
                   className="absolute transition-all duration-500 ease-out"
                   style={{ ...lugar(game.rival.pos), ...tam }}
                 >
+                  {/* Si se le puede cargar, la ficha encoge para que se vea
+                      el marco rojo de la casilla, como con los monstruos. */}
                   <span
+                    role="img"
                     aria-label={coop ? "compañero" : "rival"}
-                    className={`absolute inset-[6%] grid place-items-center rounded-full bg-ink/85 ring-2 ${TOKEN_RING[coop ? "ally" : "rival"]}`}
+                    className={`absolute ${playable && game.rival.pos in game.targets ? "inset-[14%]" : "inset-[3%]"} transition-all`}
                   >
-                    <OTRO.Icon
-                      className={`size-[78%] drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)] ${OTRO.color}`}
+                    <Medallion
+                      Icon={OTRO.Icon}
+                      paint={OTRO.paint}
+                      frame={coop ? "ally" : "rival"}
+                      className={`size-full ${coop ? "drop-shadow-[0_0_6px_rgba(125,211,252,0.55)]" : "drop-shadow-[0_0_6px_rgba(251,113,133,0.55)]"}`}
                     />
                   </span>
                   {last && last.side !== view.you && (
                     <span
                       key={`r-${game.turnsLeft}-${game.rival.pos}`}
-                      className="animate-last-move absolute inset-0 rounded-[2px] border-2 border-foam"
+                      className="animate-last-move absolute inset-[2%] rounded-full border-2 border-[#f7d77a]/85 shadow-[0_0_10px_rgba(247,215,122,0.7)]"
                     />
                   )}
                 </div>
@@ -952,14 +1048,14 @@ export default function Dungeon({
             </div>
           </div>
         </div>
-        <div className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_36px_rgba(5,9,19,0.75)]" />
-      </div>
+        <div className="pointer-events-none absolute inset-0 rounded-[12px] bg-[radial-gradient(ellipse_at_50%_55%,transparent_55%,rgba(0,0,0,0.55))] shadow-[inset_0_0_36px_rgba(8,5,3,0.8)]" />
+      </WoodPanel>
 
       {playable && (
         <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-foam/70">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-display text-xs font-bold text-[#e8d5a8]/75">
             <span className="flex items-center gap-1.5">
-              <span className="size-3 rounded-[3px] border border-emerald-300/70 bg-emerald-300/15" />{" "}
+              <span className="mx-0.5 size-2 rotate-45 rounded-[1px] bg-linear-to-br from-[#fff3b0] to-[#d4a94f] shadow-[0_0_5px_rgba(247,215,122,0.8)]" />{" "}
               Ir
             </span>
             <span className="flex items-center gap-1.5">
@@ -974,7 +1070,7 @@ export default function Dungeon({
           <button
             type="button"
             onClick={() => send(onWait)}
-            className={buttonClass("secondary", "sm", "shrink-0")}
+            className="shrink-0 rounded-xl bg-linear-to-b from-[#7a4a22] to-[#3a200c] px-4 py-2 font-display text-sm font-bold tracking-wide text-[#f7e3a1] shadow-[0_6px_14px_-6px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] ring-1 ring-[#d4a94f]/70 transition active:scale-[0.97]"
           >
             Esperar
           </button>
@@ -982,69 +1078,77 @@ export default function Dungeon({
       )}
 
       {/* Bestiario: con cuatro monstruos ya no se recuerdan de memoria. */}
-      <div className="grid grid-cols-3 gap-1.5 text-[0.7rem] text-foam/60">
+      <WoodPanel inner="grid grid-cols-3 gap-1.5 p-1.5 text-[0.7rem] text-[#e8d5a8]/70">
         {(Object.keys(BEAST) as MonsterKind[]).map((kind) => {
-          const { Icon, color } = BEAST[kind];
+          const { Icon, paint } = BEAST[kind];
           return (
             <span
               key={kind}
-              className="flex flex-col items-center gap-0.5 rounded-xl bg-white/[0.04] px-1 py-1.5 tabular-nums ring-1 ring-inset ring-white/[0.06]"
+              className="flex flex-col items-center gap-0.5 rounded-lg bg-black/25 px-1 py-1.5 tabular-nums ring-1 ring-inset ring-[#8a6a2a]/30"
             >
               <span className="flex items-center gap-1">
-                <Icon className={`size-5 ${color}`} />
+                <Medallion
+                  Icon={Icon}
+                  paint={paint}
+                  frame="iron"
+                  className="size-8"
+                />
                 {/* El nombre sin artículo: «el goblin» → «Goblin». */}
-                <span className="font-semibold text-foam/80 capitalize">
+                <span className="font-display text-[0.65rem] font-bold tracking-tight text-[#f3dfae] capitalize">
                   {MONSTER[kind].name.split(" ").pop()}
                 </span>
               </span>
               <span className="flex items-center gap-1">
-                <GiHearts className="text-hit/80" />
+                <PaintedGlyph Icon={GiHearts} paint="red" />
                 {MONSTER[kind].hp}
-                <GiBroadsword className="text-sky-300/80" />
+                <PaintedGlyph Icon={GiBroadsword} paint="steel" />
                 {MONSTER[kind].atk}
               </span>
             </span>
           );
         })}
-      </div>
+      </WoodPanel>
 
-      <details className="group rounded-2xl bg-white/[0.04] px-4 py-3 ring-1 ring-inset ring-white/[0.08]">
-        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-foam/80 [&::-webkit-details-marker]:hidden">
-          Cómo se juega
-          <span className="text-foam/50 transition group-open:rotate-180">
-            ▾
-          </span>
-        </summary>
-        <p className="mt-2 text-xs leading-relaxed text-foam/65">
-          Arrastra el mapa para mirar.{" "}
-          <GiWingfoot className="inline text-cyan-300" /> botas: +{HASTE_STEPS}{" "}
-          pasos · <GiMagicShield className="inline text-violet-300" /> amuleto:
-          +{WARD_DEF} defensa (3 turnos cada uno). Matar da experiencia
-          {game.explore ? " (y aquí también el oro: 1 por cada 3)" : ""}:{" "}
-          {LEVELS.slice(1)
-            .map((l, k) => `nivel ${k + 2}, ${l.perk}`)
-            .join("; ")}
-          . Tesoros: <GiTwoCoins className="inline text-amber-300" /> moneda 1
-          de oro, <GiCutDiamond className="inline text-emerald-300" /> gema{" "}
-          {GEM_GOLD}, <GiSwapBag className="inline text-[#b07a45]" /> alijo{" "}
-          {STASH_GOLD}, <GiChest className="inline text-amber-500" /> cofre
-          (oro, curación o amuleto),{" "}
-          <GiHealthPotion className="inline text-pink-400" /> poción +
-          {POTION_HEAL} de vida. Algunas salas esconden una emboscada, y
-          esqueletos, orcos y troles sueltan botín al caer.
-          {coop
-            ? " Estos tres guardan su sala y no salen de ella: siempre se puede huir. Un monstruo que os ve por primera vez gasta esa ronda en despertarse."
-            : ""}{" "}
-          {game.explore
-            ? `Sin límite de turnos: descubrid el ${Math.round(EXPLORE_GOAL * 100)} % de la mazmorra sin que caiga ninguno. Los monstruos que os ven os persiguen. Si una ronda no os golpean, recuperáis 1 de vida; esperando, 2.`
-            : coop
-              ? `Los monstruos que os ven os persiguen y pegan al acabar cada ronda; no abren puertas. Reunid ${game.goal} de oro entre los dos sin que caiga ninguno.`
-              : "Los monstruos golpean si acabas el turno a su lado sin un muro por medio. Gana quien más oro tenga (a igualdad, más experiencia)… o quien quede en pie."}
-          <span className="mt-2 block text-foam/40">
-            Iconos: game-icons.net (CC BY 3.0)
-          </span>
-        </p>
-      </details>
+      <WoodPanel>
+        <details className="group px-4 py-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between font-display text-sm font-bold tracking-wide text-[#f3dfae] [&::-webkit-details-marker]:hidden">
+            Cómo se juega
+            <span className="text-[#d4a94f] transition group-open:rotate-180">
+              ▾
+            </span>
+          </summary>
+          <p className="mt-2 text-xs leading-relaxed text-[#e8d5a8]/75">
+            Arrastra el mapa para mirar.{" "}
+            <GiWingfoot className="inline text-cyan-300" /> botas: +
+            {HASTE_STEPS} pasos ·{" "}
+            <GiMagicShield className="inline text-violet-300" /> amuleto: +
+            {WARD_DEF} defensa (3 turnos cada uno). Matar da experiencia
+            {game.explore ? " (y aquí también el oro: 1 por cada 3)" : ""}:{" "}
+            {LEVELS.slice(1)
+              .map((l, k) => `nivel ${k + 2}, ${l.perk}`)
+              .join("; ")}
+            . Tesoros: <GiTwoCoins className="inline text-amber-300" /> moneda 1
+            de oro, <GiCutDiamond className="inline text-emerald-300" /> gema{" "}
+            {GEM_GOLD}, <GiSwapBag className="inline text-[#b07a45]" /> alijo{" "}
+            {STASH_GOLD}, <GiChest className="inline text-amber-500" /> cofre
+            (oro, curación o amuleto),{" "}
+            <GiHealthPotion className="inline text-pink-400" /> poción +
+            {POTION_HEAL} de vida. Algunas salas esconden una emboscada, y
+            esqueletos, orcos y troles sueltan botín al caer.
+            {coop
+              ? " Estos tres guardan su sala y no salen de ella: siempre se puede huir. Un monstruo que os ve por primera vez gasta esa ronda en despertarse."
+              : ""}{" "}
+            {game.explore
+              ? `Sin límite de turnos: descubrid el ${Math.round(EXPLORE_GOAL * 100)} % de la mazmorra sin que caiga ninguno. Los monstruos que os ven os persiguen. Si una ronda no os golpean, recuperáis 1 de vida; esperando, 2.`
+              : coop
+                ? `Los monstruos que os ven os persiguen y pegan al acabar cada ronda; no abren puertas. Reunid ${game.goal} de oro entre los dos sin que caiga ninguno.`
+                : "Los monstruos golpean si acabas el turno a su lado sin un muro por medio. Gana quien más oro tenga (a igualdad, más experiencia)… o quien quede en pie."}
+            <span className="mt-2 block text-[#e8d5a8]/40">
+              Iconos: game-icons.net (CC BY 3.0)
+            </span>
+          </p>
+        </details>
+      </WoodPanel>
     </div>
   );
 }
